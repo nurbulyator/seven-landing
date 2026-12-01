@@ -10,6 +10,7 @@ import { LOGO_BOX, WORDMARK_SHIFT } from "@/components/v7/tourParticles";
 import { REGIONS } from "@/components/v7/WorldV7";
 import { productsV4 } from "@/content/v4";
 import { tourV7 } from "@/content/v7";
+import { createGlobeRibbon } from "@/components/v8/globeRibbon";
 import { clamp01 } from "@/lib/scroll";
 
 /**
@@ -27,6 +28,10 @@ import { clamp01 } from "@/lib/scroll";
  * Плашка справа вверху — продукты: сменяются сами по таймеру (шкала показывает отсчёт), стрелки
  * и отрезки шкалы листают вручную. «Пропустить» — сразу к концу, «Собрать заново» — с начала.
  * Цвета сцены — по теме сайта (светлая и тёмная).
+ * С прокруткой (одним захватом до ролика) камера отъезжает — глобус целиком; тонкая нить сходит
+ * с северной границы Казахстана и спиралью обматывает шар, шар проворачивается и, отставая от
+ * прокрутки, уменьшаясь, уходит вниз; нить с правого края шара спускается к краю карточки, где её
+ * продолжает лента страницы (ribbonRouteV8).
  */
 
 const DEG = Math.PI / 180;
@@ -50,6 +55,33 @@ const RISE_LINE = 296;
 /** На сколько логотип ниже черты до подъёма, единицы SVG. */
 const RISE_DY = 330;
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+/** Прокрутка (доля экрана), за которую камера отъезжает и глобус виден целиком. */
+const PULL_END = 0.14;
+/**
+ * Нить сцены (прокрутка, доли экрана; весь переход к ролику проигрывается одним захватом, SmoothScroll).
+ * Голова: с северной границы Казахстана — спиралью вокруг шара — из-за его правого края вниз к краю
+ * карточки, куда приходит к BAND_HEAD (там её продолжает лента страницы, ribbonRouteV8 t: 0.36).
+ * Хвост сматывается с шара до BAND_TAIL. Шар проворачивается на SPIN рад до SPIN_TO — сразу,
+ * с первой прокрутки, страна едет влево, по ходу нити.
+ */
+const BAND_HEAD = 0.36;
+const BAND_TAIL = 0.7;
+/** Толщина нити, px. */
+const BAND_PX = 5;
+const SPIN = -2.2;
+const SPIN_TO = 0.85;
+/** Сколько лишних полных оборотов делает спираль сверх пути от страны до правого края шара. */
+const SPIRAL_TURNS = 1;
+/** Широта (°), на которой спираль выходит из-за правого края шара. */
+const SPIRAL_EXIT_LAT = -12;
+/** Угол от камеры (°) у правого края шара, где нить сходит со спирали и уходит вниз. */
+const SPIRAL_EXIT_PSI = 80;
+/**
+ * Глобус уходит за нитью: пока листают к ролику, он отстаёт от прокрутки (сдвигается вниз
+ * в карточке на SINK_LAG прокрутки) и уменьшается (камера отходит ещё на SINK_SHRINK).
+ */
+const SINK_LAG = 0.5;
+const SINK_SHRINK = 0.35;
 /** Смена продукта в плашке, мс. */
 const PRODUCT_MS = 5000;
 
@@ -409,6 +441,8 @@ export function HeroGlobeV8() {
     regs.frustumCulled = false;
     globe.add(regs);
 
+    /** Северная граница Казахстана с востока на запад (координаты шара) — начало ленты сцены. */
+    const rim: THREE.Vector3[] = [];
     let kzWest: THREE.Vector3 | null = null;
     let kzEast: THREE.Vector3 | null = null;
     let kzNorth: THREE.Vector3 | null = null;
@@ -450,6 +484,27 @@ export function HeroGlobeV8() {
           if (ring[i * 2] > northLat) [northLat, kzNorth] = [ring[i * 2], v];
           if (ring[i * 2] < southLat) [southLat, kzSouth] = [ring[i * 2], v];
         });
+        // северная граница с востока на запад — с неё сходит лента сцены (из двух обходов
+        // кольца от восточной точки до западной — тот, что севернее)
+        const iE = pts.indexOf(kzEast as THREE.Vector3);
+        const iW = pts.indexOf(kzWest as THREE.Vector3);
+        if (iE >= 0 && iW >= 0) {
+          const walk = (dir: number) => {
+            const out: number[] = [];
+            for (let i = iE; out.length <= pts.length; i = (i + dir + pts.length) % pts.length) {
+              out.push(i);
+              if (i === iW) break;
+            }
+            return out;
+          };
+          const lat = (idx: number[]) => idx.reduce((sum, i) => sum + ring[i * 2], 0) / idx.length;
+          const a = walk(1);
+          const b = walk(-1);
+          const north = lat(a) > lat(b) ? a : b;
+          const step = Math.max(1, Math.floor(north.length / 80));
+          rim.length = 0;
+          north.forEach((i, k) => (k % step === 0 || k === north.length - 1) && rim.push(pts[i].clone().multiplyScalar(1.008 / 1.004)));
+        }
         const path = new THREE.CatmullRomCurve3(pts, true);
         globe.add(new THREE.Mesh(new THREE.TubeGeometry(path, 2400, 0.006, 5, true), glowMat));
         globe.add(new THREE.Mesh(new THREE.TubeGeometry(path, 2400, 0.002, 5, true), coreMat));
@@ -716,6 +771,118 @@ export function HeroGlobeV8() {
       riseWords.forEach((g) => g.setAttribute("transform", `translate(0 ${lift(RISE + RISE_WORDS)})`));
     };
 
+    /**
+     * Отъезд с прокруткой: с первым движением колеса камера отходит от Казахстана — глобус виден
+     * целиком (там же, справа), логотип тает. pulledCam — конечная поза отъезда (смотрит в центр Земли).
+     */
+    const pulledCam = new THREE.PerspectiveCamera();
+    // Казахстан — в верхней части сферы, к зрителю
+    const pullDir = kz.clone().addScaledVector(kzFrame.north, -0.35).normalize();
+    const placePulled = () => {
+      // радиус сферы на экране: на широком — до 0,4 высоты (и не шире четверти экрана), на телефоне — 0,42 ширины
+      const r = Math.min(H * 0.4, W * (wide ? 0.25 : 0.42));
+      const tanA = r / (H / 2 / Math.tan((camera.fov * DEG) / 2));
+      pulledCam.position.copy(pullDir).multiplyScalar(Math.sqrt(1 + tanA * tanA) / tanA);
+      pulledCam.up.copy(kzFrame.north);
+      pulledCam.lookAt(0, 0, 0);
+      pulledCam.updateMatrixWorld();
+      pulledCam.projectionMatrix.copy(camera.projectionMatrix);
+      pulledCam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+    };
+
+    const band = createGlobeRibbon();
+    band.mesh.visible = false;
+    scene.add(band.mesh);
+    const bandPath: THREE.Vector3[] = [];
+    const rimWorld: THREE.Vector3[] = [];
+    const SPIRAL_N = 160;
+    const LEG_N = 40;
+    const spiral = Array.from({ length: SPIRAL_N }, () => new THREE.Vector3());
+    const leg = Array.from({ length: LEG_N }, () => new THREE.Vector3());
+    const legA = new THREE.Vector3();
+    const legB = new THREE.Vector3();
+    const legEnd = new THREE.Vector3();
+    const camUp = new THREE.Vector3();
+    /**
+     * Нить сцены по прокрутке sc (доли экрана): тонкой полосой сходит с северной границы Казахстана
+     * (граница вертится вместе с шаром) и спиралью вокруг оси Земли уходит влево — за шар, снова
+     * спереди ниже и т. д. — до правого края шара на широте SPIRAL_EXIT_LAT; спираль строится от
+     * того места, где сейчас западный край страны, поэтому, пока шар проворачивается, витков
+     * становится меньше — нить сматывается. С правого края она уходит вниз, к точке на нижнем крае
+     * карточки (x 0,92), — там её продолжает лента страницы. Затем хвост сматывается с шара.
+     */
+    const placeBand = (sc: number) => {
+      if (reduce || !rim.length || sc <= 0 || sc >= BAND_TAIL) {
+        band.mesh.visible = false;
+        return;
+      }
+      globe.updateMatrixWorld();
+      while (rimWorld.length < rim.length) rimWorld.push(new THREE.Vector3());
+      bandPath.length = 0;
+      let rimLen = 0;
+      rim.forEach((v, i) => {
+        rimWorld[i].copy(v).applyMatrix4(globe.matrixWorld);
+        if (i) rimLen += rimWorld[i].distanceTo(rimWorld[i - 1]);
+        bandPath.push(rimWorld[i]);
+      });
+      // спираль: углы вокруг оси Y (влево — убывают), от камеры отсчитываем ψ
+      const end = rimWorld[rim.length - 1];
+      const th0 = Math.atan2(end.x, end.z);
+      const la0 = Math.asin(end.y / end.length());
+      const thCam = Math.atan2(pulledCam.position.x, pulledCam.position.z);
+      const TAU = Math.PI * 2;
+      const span = ((((th0 - thCam - SPIRAL_EXIT_PSI * DEG) % TAU) + TAU) % TAU) + TAU * SPIRAL_TURNS;
+      const la1 = SPIRAL_EXIT_LAT * DEG;
+      let spiralLen = 0;
+      for (let i = 0; i < SPIRAL_N; i++) {
+        const u = i / (SPIRAL_N - 1);
+        const th = th0 - span * u;
+        const la = la0 + (la1 - la0) * u;
+        const r = 1.008 + 0.1 * smooth(0, 0.5, span * u);
+        spiral[i].set(r * Math.cos(la) * Math.sin(th), r * Math.sin(la), r * Math.cos(la) * Math.cos(th));
+        if (i) spiralLen += spiral[i].distanceTo(spiral[i - 1]);
+        if (i) bandPath.push(spiral[i]);
+      }
+      // с края шара — вниз, к точке на нижнем крае карточки (в той же глубине, что край шара)
+      const e = spiral[SPIRAL_N - 1];
+      const q = legEnd.copy(e).project(camera);
+      legEnd.set((0.92 * 2 - 1) * 1, -1 - 8 / H, q.z).unproject(camera);
+      camUp.setFromMatrixColumn(camera.matrixWorld, 1);
+      const drop = e.distanceTo(legEnd);
+      legA.subVectors(e, spiral[SPIRAL_N - 2]).normalize().multiplyScalar(drop * 0.25).add(e);
+      legB.copy(legEnd).addScaledVector(camUp, drop * 0.55);
+      let legLen = 0;
+      for (let i = 0; i < LEG_N; i++) {
+        const u = (i + 1) / LEG_N;
+        const v = 1 - u;
+        leg[i]
+          .copy(e)
+          .multiplyScalar(v * v * v)
+          .addScaledVector(legA, 3 * v * v * u)
+          .addScaledVector(legB, 3 * v * u * u)
+          .addScaledVector(legEnd, u * u * u);
+        legLen += leg[i].distanceTo(i ? leg[i - 1] : e);
+        bandPath.push(leg[i]);
+      }
+      const total = rimLen + spiralLen + legLen;
+      const fRim = rimLen / total;
+      const fLeg = (rimLen + spiralLen) / total;
+      const head = clamp01(sc / BAND_HEAD);
+      const tail = clamp01((sc - BAND_HEAD) / (BAND_TAIL - BAND_HEAD));
+      // толщина на экране: с границы 1,5 px, к началу спирали — BAND_PX; к камере полоса
+      // развёрнута чуть-чуть на шаре и целиком — на спуске к карточке
+      const perPx = (2 * Math.tan((camera.fov * DEG) / 2)) / H;
+      band.update(
+        bandPath,
+        head,
+        tail,
+        (f, p) => (1.5 + (BAND_PX - 1.5) * smooth(fRim * 0.6, fRim + 0.12, f)) * perPx * p.distanceTo(camera.position),
+        camera.position,
+        (f) => 0.4 + 0.6 * smooth(fLeg - 0.03, fLeg + 0.05, f),
+      );
+      band.mesh.visible = true;
+    };
+
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
       const dt = Math.min(0.05, (now - prev) / 1000);
@@ -728,7 +895,10 @@ export function HeroGlobeV8() {
 
       // 1. глобус проявляется и быстро доворачивается, по границе пробегает свечение
       const appear = smooth(0.05, 0.7, t);
-      globe.rotation.y = 1.3 * (1 - ease(clamp01(t / TURN)));
+      const sc = window.scrollY / window.innerHeight;
+      // проворот шара: трогается сразу с первой прокруткой (без разгона) и мягко тормозит к концу
+      const spin = 1 - Math.pow(1 - clamp01(sc / SPIN_TO), 2);
+      globe.rotation.y = 1.3 * (1 - ease(clamp01(t / TURN))) + (reduce ? 0 : SPIN * spin);
       const zoom = smooth(ZOOM_A, ZOOM_B, t);
       bodyMat.uniforms.uAlpha.value = appear;
       haloMat.uniforms.uAlpha.value = appear;
@@ -768,6 +938,28 @@ export function HeroGlobeV8() {
       if (svg) wave(svg);
       regMat.uniforms.uClock.value = clock;
 
+      // 4. отъезд с прокруткой: глобус целиком, логотип тает
+      placePulled();
+      const pull = reduce ? 0 : smooth(0, PULL_END, sc);
+      if (pull > 0) {
+        camera.position.lerp(pulledCam.position, pull);
+        camera.quaternion.slerp(pulledCam.quaternion, pull);
+        camera.updateMatrixWorld();
+      }
+      // глобус уходит за нитью: отходит дальше и отстаёт от прокрутки (сдвиг вниз в карточке)
+      const sink = reduce ? 0 : smooth(0.1, 0.8, sc);
+      if (sink > 0) {
+        camera.position.multiplyScalar(1 + SINK_SHRINK * sink);
+        camera.updateMatrixWorld();
+        const lagPx = SINK_LAG * window.scrollY * smooth(0.08, 0.3, sc);
+        const worldPerPx = ((2 * Math.tan((camera.fov * DEG) / 2)) / H) * camera.position.length();
+        camera.position.addScaledVector(bTmp.setFromMatrixColumn(camera.matrixWorld, 1), lagPx * worldPerPx);
+        camera.updateMatrixWorld();
+      }
+      // логотип тает в первой половине отъезда — лента сходит с границы уже без него
+      if (svg) svg.style.opacity = pull > 0 ? String(1 - clamp01(pull * 2)) : "";
+      placeBand(sc);
+
       const isEnd = t >= END;
       if (isEnd !== shownEnded) {
         shownEnded = isEnd;
@@ -790,6 +982,7 @@ export function HeroGlobeV8() {
           (o.material as THREE.Material).dispose();
         }
       });
+      band.dispose();
       renderer.dispose();
     };
   }, []);

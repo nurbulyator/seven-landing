@@ -7,7 +7,6 @@ import { ReelV6 } from "@/components/v6/ReelV6";
 import { SmoothScroll } from "@/components/v6/SmoothScroll";
 import { ContactV7 } from "@/components/v7/ContactV7";
 import { DirectionsV7 } from "@/components/v7/DirectionsV7";
-import { IntroV7 } from "@/components/v7/IntroV7";
 import { NumbersV7 } from "@/components/v7/NumbersV7";
 import { WordmarkLoop } from "@/components/v7/WordmarkLoop";
 import { WorldV7 } from "@/components/v7/WorldV7";
@@ -22,7 +21,9 @@ export const metadata: Metadata = {
 
 /**
  * /v8 — копия /v7 с одним первым экраном: «Глобус» (Казахстан, 20 областей → логотип), без переключателей
- * «Версия» и «Фон». Всё ниже первого экрана — как в /v7.
+ * «Версия» и «Фон» и без вступления «Одна команда на весь цикл»: с прокруткой камера отъезжает, нить
+ * с границы Казахстана спиралью обматывает глобус, уходит к ролику, и он раскрывается из своего угла.
+ * Дальше — как в /v7.
  */
 const links = [
   { href: "#about", label: "О компании" },
@@ -34,12 +35,12 @@ export default function V8Page() {
   return (
     <PageGLV8>
       <HeaderV6 specular links={links} />
-      {/* второе движение колеса уже запускает захват: лента сама доходит до ролика и переносит карточку */}
-      <SmoothScroll reelFrom={0.16} reelMs={2200} landing={false} />
+      {/* первое же движение колеса запускает захват: одним проигрышем камера отъезжает, лента обходит
+          глобус и доходит до ролика, ролик раскрывается; вверх — так же обратно к первому экрану */}
+      <SmoothScroll reelFrom={0} reelMs={2000} landing={false} />
       <main>
         <HeroV8 />
-        <IntroV7 />
-        <ReelV6 />
+        <ReelV6 seed />
         <NumbersV7 />
         <DirectionsV7 />
         <FactsV3
