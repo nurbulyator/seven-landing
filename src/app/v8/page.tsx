@@ -13,7 +13,7 @@ import { WorldV7 } from "@/components/v7/WorldV7";
 import { AtmosphereV8 } from "@/components/v8/AtmosphereV8";
 import { HeroV8 } from "@/components/v8/HeroV8";
 import { PageGLV8 } from "@/components/v8/PageGLV8";
-import { StarfieldV8 } from "@/components/v8/StarfieldV8";
+import { StarsV8 } from "@/components/v8/StarsV8";
 import { trust } from "@/content/site";
 
 export const metadata: Metadata = {
@@ -60,12 +60,12 @@ export default function V8Page() {
             </>
           }
         />
-        {/* в тёмной теме за глобусом — звёзды, без рамки: гуще у шара, к тексту и к верху гаснут */}
+        {/* в тёмной теме за глобусом — звёзды Galaxy на весь блок, к верхней границе гаснут */}
         <WorldV7
           ribbonBall
           backdrop={
             <>
-              <StarfieldV8 />
+              <StarsV8 zone="world" />
               <AtmosphereV8 zone="world" darkOff />
             </>
           }
