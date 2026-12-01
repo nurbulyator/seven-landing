@@ -321,8 +321,11 @@ const regionFragment = /* glsl */ `
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** backdrop — атмосфера пустоты слева вверху: под глобусом, над подложкой карточки. */
-export function HeroGlobeV8({ backdrop }: { backdrop?: ReactNode } = {}) {
+/**
+ * backdrop — атмосфера пустоты слева вверху: под глобусом, над подложкой карточки.
+ * starfield — чем заменить звёзды тёмной темы (по умолчанию StarField).
+ */
+export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; starfield?: ReactNode } = {}) {
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const logoRef = useRef<SVGSVGElement>(null);
@@ -1101,7 +1104,7 @@ export function HeroGlobeV8({ backdrop }: { backdrop?: ReactNode } = {}) {
       ref={rootRef}
       className="absolute inset-0 bg-[radial-gradient(120%_90%_at_70%_40%,#ffffff_0%,#edf1f1_65%)] text-fg dark:bg-[#030506] dark:bg-none"
     >
-      {dark && <StarField />}
+      {dark && (starfield ?? <StarField />)}
       {backdrop}
       <canvas ref={canvasRef} aria-hidden className="absolute inset-0 h-full w-full" />
       {/* подложка под надписями первого экрана (они внизу слева) */}
