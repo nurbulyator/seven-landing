@@ -657,6 +657,16 @@ export function buildRibbon(steps: RibbonStep[], vw: number, vh: number, radius:
     }
     T.push(i === 0 ? natural : Math.max(natural, prev + Math.min(vh * 0.08, (S[i] - S[i - 1]) * 0.12)));
   });
+  // конец маршрута ниже, чем можно долистать (/v8: лента уходит за кадр у глобуса над «Контактами»):
+  // последний экран расписания сжимаем к низу страницы — иначе лента замирает на полпути
+  const maxScroll = document.documentElement.scrollHeight - vh;
+  const last = T[T.length - 1];
+  if (last > maxScroll) {
+    const lo = maxScroll - vh;
+    T.forEach((v, i) => {
+      if (v > lo) T[i] = lo + ((v - lo) * (maxScroll - lo)) / (last - lo);
+    });
+  }
   for (const g of sevens.values()) {
     g.doneAt = T[g.i1];
     if (g.lead) continue;
