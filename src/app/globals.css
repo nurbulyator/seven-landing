@@ -74,12 +74,13 @@ body {
   outline-offset: 3px;
 }
 
-/* Градиентный текст в фирменных цветах — для больших цифр и акцентов. */
+/* Фирменный бирюзовый для больших цифр и акцентов (раньше — градиент бирюзовый → жёлтый). Как у
+   надзаголовков: в светлой теме — тёмный оттенок для контраста, в тёмной — основной. */
 .text-brand {
-  background: linear-gradient(100deg, var(--accent) 10%, #6fd6c2 45%, #ffb541 95%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--accent-ink);
+}
+[data-theme="dark"] .text-brand {
+  color: var(--accent);
 }
 
 /* --- Появление при прокрутке (без JS, где браузер умеет scroll-driven animations) --- */
