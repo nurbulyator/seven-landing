@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
 import { useTheme } from "@/components/ThemeToggle";
@@ -714,8 +714,11 @@ function Globe({ active, play }: { active: number; play: boolean }) {
   );
 }
 
-/** ribbonBall — /v8: лента обвивает шар; у шара якорь data-ribbon="world-ball", он закрывает её кругом. */
-export function WorldV7({ ribbonBall = false }: { ribbonBall?: boolean } = {}) {
+/**
+ * ribbonBall — /v8: лента обвивает шар; у шара якорь data-ribbon="world-ball", он закрывает её кругом.
+ * backdrop — /v8: слой во всю секцию позади глобуса и текстов (звёзды).
+ */
+export function WorldV7({ ribbonBall = false, backdrop }: { ribbonBall?: boolean; backdrop?: ReactNode } = {}) {
   const sectionRef = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
   const [inView, setInView] = useState(false);
@@ -745,6 +748,7 @@ export function WorldV7({ ribbonBall = false }: { ribbonBall?: boolean } = {}) {
       className="relative overflow-hidden px-5 pt-24 pb-[calc(var(--r)*1.04+2rem)] [--r:46vw] sm:px-8 lg:px-[6vw] sm:[--r:min(42vw,22rem)] lg:pt-28 lg:pb-20 lg:[--r:min(36vw,40rem)]"
       style={{ ["--fill" as string]: GLOBE_FILL }}
     >
+      {backdrop}
       {/* глобус без рамки: квадратный холст, радиус шара — var(--r); центр чуть выше края секции,
           она обрезает шар по низу — дальше начинается серая полоса «Контактов» */}
       <div

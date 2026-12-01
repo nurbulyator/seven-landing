@@ -12,6 +12,7 @@ import { WordmarkLoop } from "@/components/v7/WordmarkLoop";
 import { WorldV7 } from "@/components/v7/WorldV7";
 import { HeroV8 } from "@/components/v8/HeroV8";
 import { PageGLV8 } from "@/components/v8/PageGLV8";
+import { StarfieldV8 } from "@/components/v8/StarfieldV8";
 import { trust } from "@/content/site";
 
 export const metadata: Metadata = {
@@ -57,7 +58,8 @@ export default function V8Page() {
             </>
           }
         />
-        <WorldV7 ribbonBall />
+        {/* в тёмной теме за глобусом — звёзды, без рамки: гуще у шара, к тексту и к верху гаснут */}
+        <WorldV7 ribbonBall backdrop={<StarfieldV8 />} />
         <ContactV7 />
       </main>
     </PageGLV8>
