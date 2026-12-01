@@ -15,8 +15,10 @@ const ease = (t: number) => 1 - Math.pow(1 - t, 3);
  * цветом текста страницы; по мере полёта сходятся, а когда под них приезжает видео — белеют.
  * В конце между ними раскрывается капсула со знаком «7» — как кнопка ▶ у lusion.
  * Шкала p та же, что у полёта карточки в PageGL.
+ * seed (/v8, вступления нет) — видео не вылетает из карточки вступления, а раскрывается из правого
+ * верхнего угла самого ролика (data-ribbon="reel-seed" — точка в углу): тот же полёт углов и изгиб.
  */
-export function ReelV6() {
+export function ReelV6({ seed = false }: { seed?: boolean } = {}) {
   const boxRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const wordsRef = useRef<HTMLDivElement>(null);
@@ -28,10 +30,11 @@ export function ReelV6() {
   useEffect(() => {
     const b = boxRef.current;
     const video = videoRef.current;
-    const a = document.querySelector<HTMLElement>('[data-ribbon="intro-card"]');
+    const a = document.querySelector<HTMLElement>(`[data-ribbon="${seed ? "reel-seed" : "intro-card"}"]`);
     if (!b || !video || !a || !gl) return;
-    return gl.morph({ a, b, video, dip: "dip" });
-  }, [gl]);
+    // /v8: ролик раскрывается, когда лента доходит до его угла (ribbonRouteV8), а не сразу при въезде
+    return gl.morph({ a, b, video, dip: "dip", delay: seed ? 0.35 : 0 });
+  }, [gl, seed]);
 
   useEffect(() => {
     let raf = 0;
@@ -75,6 +78,7 @@ export function ReelV6() {
           aria-hidden
           className="gl-hide absolute inset-0 h-full w-full object-cover"
         />
+        {seed && <div aria-hidden data-ribbon="reel-seed" className="pointer-events-none absolute top-0 right-0 size-0" />}
       </div>
       <div
         ref={wordsRef}
