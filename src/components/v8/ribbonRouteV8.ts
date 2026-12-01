@@ -1,5 +1,45 @@
 import type { RibbonStep } from "@/components/v3/gl/ribbon";
-import { ribbonFromReel } from "@/components/v7/ribbonRouteV7";
+import { ribbonReelToDirs } from "@/components/v7/ribbonRouteV7";
+
+/**
+ * «Почему нам доверяют»: выйдя из-под фото «Направлений» влево вниз, лента по левому полю спускается
+ * к ряду фактов и волной прошивает его — ныряет за карточки (data-occlude), видна над ними, под
+ * ними и в просветах между ними. Гребни — в отступах над и под рядом, не задевая заголовок и логотипы.
+ * Из-за последней карточки уходит за правый край экрана и там спускается мимо логотипов и надписи.
+ */
+const factsPass: RibbonStep[] = [
+  { at: "dirs-body", x: -0.3, y: 0.95 },
+  { at: "facts-cards", x: -0.2, y: -0.45 },
+  { at: "facts-cards", x: 0.02, y: -0.16, layer: "behind" },
+  { at: "facts-cards", x: 0.2, y: 1.2, layer: "behind" },
+  { at: "facts-cards", x: 0.42, y: -0.16, layer: "behind" },
+  { at: "facts-cards", x: 0.64, y: 1.2, layer: "behind" },
+  { at: "facts-cards", x: 0.86, y: -0.16, layer: "behind" },
+  { at: "facts-cards", x: 1.04, y: 0.55 },
+  { at: "facts", x: 1.08, y: 0.75 },
+  { at: "facts", x: 1.1, y: 1.05 },
+];
+
+/**
+ * Глобус «Три страны»: лента из-за правого края ложится на шар кольцом, как орбита, — по параллели
+ * в верхней половине шара (видна только она: центр шара у нижнего края секции). Эллипс в долях
+ * квадрата шара (world-ball): задняя дуга (выше) уходит за шар — он закрывает ленту кругом,
+ * передняя (ниже) идёт поверх него. Полтора витка от правого края — и голова ныряет за шар.
+ */
+const ORBIT = { cx: 0.5, cy: 0.25, rx: 0.56, ry: 0.09 };
+const ORBIT_STEP = Math.PI / 8;
+const ORBIT_END = -2.5 * Math.PI;
+const orbit: RibbonStep[] = Array.from({ length: Math.round(-ORBIT_END / ORBIT_STEP) + 1 }, (_, i) => {
+  const a = -i * ORBIT_STEP;
+  // слой участка до следующей точки: за шаром, если середина участка — на задней (верхней) дуге
+  const back = Math.sin(a - ORBIT_STEP / 2) < 0;
+  return {
+    at: "world-ball",
+    x: ORBIT.cx + ORBIT.rx * Math.cos(a),
+    y: ORBIT.cy + ORBIT.ry * Math.sin(a),
+    layer: back ? "behind" : undefined,
+  };
+});
 
 /**
  * Маршрут ленты страницы /v8 (вступления «Одна команда на весь цикл» нет). Начало ленты живёт в сцене
@@ -8,7 +48,8 @@ import { ribbonFromReel } from "@/components/v7/ribbonRouteV7";
  * точку (x 0,92 карточки), откуда начинается эта лента. Стык — на краю карточки, толщина та же
  * (w — доля полной толщины; 0,11 ≈ 5 px, как BAND_PX в HeroGlobeV8). Дальше лента одним движением
  * уходит в правый верхний угол ролика — он раскрывается из этого угла (ReelV6 seed), расширяясь до
- * полной толщины, и идёт как в /v7.
+ * полной толщины, и идёт как в /v7 до выхода из-под фото «Направлений»; затем — через факты
+ * к глобусу «Три страны» и кольцом вокруг него.
  */
 export const ribbonRouteV8: RibbonStep[] = [
   // t — BAND_HEAD в HeroGlobeV8: голова нити сцены доходит до края карточки тогда же
@@ -19,5 +60,8 @@ export const ribbonRouteV8: RibbonStep[] = [
   // только после конца захвата (верх ролика на 0,12 экрана — прокрутка ≈ 0,88·vh + 17 px), и лента
   // выходит из-за правого края у середины ролика (в /v7 — ниже, с 1,06; 0,5), когда листают дальше
   { at: "reel-card", x: 1.06, y: 0.28, z: 30, t: 0.93, w: 1 },
-  ...ribbonFromReel.slice(2),
+  ...ribbonReelToDirs.slice(2),
+  ...factsPass,
+  { at: "world-ball", x: 1.3, y: -0.1 },
+  ...orbit,
 ];

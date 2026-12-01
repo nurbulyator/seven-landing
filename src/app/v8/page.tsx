@@ -23,7 +23,8 @@ export const metadata: Metadata = {
  * /v8 — копия /v7 с одним первым экраном: «Глобус» (Казахстан, 20 областей → логотип), без переключателей
  * «Версия» и «Фон» и без вступления «Одна команда на весь цикл»: с прокруткой камера отъезжает, нить
  * с границы Казахстана спиралью обматывает глобус, уходит к ролику, и он раскрывается из своего угла.
- * Дальше — как в /v7.
+ * Дальше — как в /v7, но лента не обрывается после «Направлений»: волной проходит за карточками
+ * «Почему нам доверяют» и кольцом обвивает глобус «Три страны».
  */
 const links = [
   { href: "#about", label: "О компании" },
@@ -44,6 +45,7 @@ export default function V8Page() {
         <NumbersV7 />
         <DirectionsV7 />
         <FactsV3
+          ribbonCards
           lead={<p className="max-w-[34rem] text-[1.1rem] leading-relaxed text-fg/75 sm:text-[1.25rem]">{trust.title}</p>}
           vendors={
             <>
@@ -55,7 +57,7 @@ export default function V8Page() {
             </>
           }
         />
-        <WorldV7 />
+        <WorldV7 ribbonBall />
         <ContactV7 />
       </main>
     </PageGLV8>

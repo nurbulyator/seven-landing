@@ -714,7 +714,8 @@ function Globe({ active, play }: { active: number; play: boolean }) {
   );
 }
 
-export function WorldV7() {
+/** ribbonBall — /v8: лента обвивает шар; у шара якорь data-ribbon="world-ball", он закрывает её кругом. */
+export function WorldV7({ ribbonBall = false }: { ribbonBall?: boolean } = {}) {
   const sectionRef = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
   const [inView, setInView] = useState(false);
@@ -750,6 +751,14 @@ export function WorldV7() {
         className="absolute top-[calc(100%-var(--r)*0.1)] left-1/2 aspect-square w-[calc(var(--r)/var(--fill))] -translate-x-1/2 -translate-y-1/2 lg:left-[76%]"
       >
         <Globe active={active} play={inView} />
+        {ribbonBall && (
+          <div
+            data-ribbon="world-ball"
+            data-occlude="round"
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-1/2 aspect-square w-[calc(var(--r)*2)] -translate-x-1/2 -translate-y-1/2"
+          />
+        )}
       </div>
       <div className="pointer-events-none relative z-10">
         <div className="pointer-events-auto max-w-[40rem] lg:w-[38%]">

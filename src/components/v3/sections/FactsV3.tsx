@@ -8,10 +8,12 @@ type Props = {
   vendors?: ReactNode;
   /** Подзаголовок справа от заголовка (/v7); без него заголовок во всю ширину, как раньше. */
   lead?: ReactNode;
+  /** /v8: лента проходит волной за карточками — у ряда якорь data-ribbon="facts-cards", карточки её закрывают. */
+  ribbonCards?: boolean;
 };
 
 /** Почему нам доверяют: четыре крупных факта и бегущая строка вендоров. */
-export function FactsV3({ vendors: vendorsSlot, lead }: Props = {}) {
+export function FactsV3({ vendors: vendorsSlot, lead, ribbonCards }: Props = {}) {
   const vendors = [...trust.vendors, ...trust.vendors];
   return (
     <section id="trust" data-ribbon="facts" className="overflow-hidden py-24 lg:py-32">
@@ -24,9 +26,9 @@ export function FactsV3({ vendors: vendorsSlot, lead }: Props = {}) {
           </h2>
           {lead && <div className="lg:col-span-4 lg:col-start-9 lg:pb-3">{lead}</div>}
         </div>
-        <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:mt-16 lg:grid-cols-4">
+        <ul data-ribbon={ribbonCards ? "facts-cards" : undefined} className="mt-12 grid gap-4 sm:grid-cols-2 lg:mt-16 lg:grid-cols-4">
           {factsV3.list.map((f) => (
-            <li key={f.big} className="reveal flex min-h-[15rem] flex-col justify-between rounded-[24px] bg-card p-7 shadow-[0_1px_0_var(--line)]">
+            <li key={f.big} data-occlude={ribbonCards || undefined} className="reveal flex min-h-[15rem] flex-col justify-between rounded-[24px] bg-card p-7 shadow-[0_1px_0_var(--line)]">
               <p className="text-brand text-[clamp(3rem,5vw,4.4rem)] leading-none font-bold tracking-[-0.04em]">{f.big}</p>
               <p className="mt-6 text-[1.05rem] leading-snug text-fg/75">{f.text}</p>
             </li>
