@@ -603,16 +603,18 @@ export function PageGL({ ribbon: steps, children }: { ribbon: RibbonStep[]; chil
         ribbon.update(head, tail, t);
         // карточки, за которыми проходит лента: прямоугольники в пикселях буфера (ось Y вверх)
         const dpr = renderer.getPixelRatio();
+        // data-occlude="round" — круг (глобус): скругление в половину стороны, иначе углы карточек 24 px
         const occ = u.uOcc.value as THREE.Vector4[];
+        const occR = u.uOccR.value as number[];
         let n = 0;
         document.querySelectorAll<HTMLElement>("[data-occlude]").forEach((el) => {
           if (n >= occ.length) return;
           const r = el.getBoundingClientRect();
           if (r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) return;
+          occR[n] = (el.dataset.occlude === "round" ? Math.min(r.width, r.height) / 2 : 24) * dpr;
           occ[n++].set(r.left * dpr, (vh - r.bottom) * dpr, r.right * dpr, (vh - r.top) * dpr);
         });
         u.uOccN.value = n;
-        u.uOccR.value = 24 * dpr;
         // полотно, под которое заезжает лента
         const sheet = document.querySelector<HTMLElement>("[data-sheet]");
         const sr = sheet?.getBoundingClientRect();

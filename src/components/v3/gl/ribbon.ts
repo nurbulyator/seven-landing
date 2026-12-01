@@ -293,7 +293,7 @@ const fragment = /* glsl */ `
   uniform float uReveal; // доля этого участка, которую уже заменил объёмный знак
   uniform vec4 uOcc[16]; // карточки, за которыми идёт лента: прямоугольники в пикселях буфера
   uniform float uOccN;
-  uniform float uOccR;
+  uniform float uOccR[16]; // скругление углов каждой карточки (у круга — половина стороны)
   uniform vec4 uSheet;   // полотно, под которым идёт лента (пиксели буфера)
   uniform float uSheetR;
   uniform float uStyle;  // 0 — глянец, 1 — металл, 2 — стекло, 3 — плоская лента
@@ -336,8 +336,9 @@ const fragment = /* glsl */ `
       for (int i = 0; i < 16; i++) {
         if (float(i) >= uOccN) break;
         vec4 r = uOcc[i];
-        vec2 q = abs(fc - (r.xy + r.zw) * 0.5) - (r.zw - r.xy) * 0.5 + uOccR;
-        if (length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uOccR < 0.0) discard;
+        float rad = uOccR[i];
+        vec2 q = abs(fc - (r.xy + r.zw) * 0.5) - (r.zw - r.xy) * 0.5 + rad;
+        if (length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rad < 0.0) discard;
       }
     }
     float q = (vS - uFade.x) / max(uFade.y - uFade.x, 1.0);
@@ -805,7 +806,7 @@ export function buildRibbon(steps: RibbonStep[], vw: number, vh: number, radius:
       uReveal: { value: 0 },
       uOcc: { value: occ },
       uOccN: { value: 0 },
-      uOccR: { value: 24 },
+      uOccR: { value: new Array<number>(16).fill(24) },
       uSheet: { value: new THREE.Vector4(0, 0, 0, 0) },
       uSheetR: { value: 32 },
       uStyle: { value: 0 },
