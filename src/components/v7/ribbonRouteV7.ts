@@ -57,13 +57,15 @@ const dirsPass: RibbonStep[] = [
   { at: "dirs-body", x: -2.6, y: 1.08 },
 ];
 
-const fromCard = [
-  ...ribbonRoute.slice(indexOf("intro-card"), indexOf("reel-card")),
+/** Маршрут от ролика и до конца — общий у /v7 и /v8 (в /v8 лента приходит к ролику из глобуса). */
+export const ribbonFromReel: RibbonStep[] = [
   ...reelPass,
   ...ribbonRoute.slice(indexOf("reel"), indexOf("numbers-stage")),
   ...underSheet,
   ...dirsPass,
 ];
+
+const fromCard = [...ribbonRoute.slice(indexOf("intro-card"), indexOf("reel-card")), ...ribbonFromReel];
 
 /** Из-за левого края экрана (x — доли ширины вступления, оно во всю ширину) лента полого уходит вниз за карточку. */
 const intoCard: RibbonStep[] = [{ at: "intro-card", x: -0.15, y: 0.2, z: -40 }, ...fromCard];
