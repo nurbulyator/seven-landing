@@ -27,8 +27,10 @@ export type RibbonStep =
    * t — прокрутка (доля vh), на которой голова проходит точку, вместо обычного «точка поднялась
    * до 0,62 экрана»: так лента может выйти уже с первого движения колеса.
    * dt — то же, но от предыдущей точки: голова доходит сюда не раньше чем через dt·vh прокрутки после неё.
+   * w — доля полной толщины ленты в этой точке; между точками с w толщина меняется плавно, после
+   * последней такой точки — как в ней (/v8: из-за глобуса выходит тонкая нить и расширяется).
    */
-  | { at: string; x: number; y: number; z?: number; id?: string; layer?: Layer; when?: "enter" | "leave"; t?: number; dt?: number }
+  | { at: string; x: number; y: number; z?: number; id?: string; layer?: Layer; when?: "enter" | "leave"; t?: number; dt?: number; w?: number }
   /** петля-«лассо» вокруг элемента: задняя половина уходит за карточку */
   | { loop: string; pad?: number; turns?: number; from?: number; dir?: 1 | -1; squash?: number }
   /**
@@ -111,6 +113,8 @@ type Resolved = {
   t?: number;
   /** прокрутка (доля vh) от предыдущей точки — см. RibbonStep */
   dt?: number;
+  /** доля полной толщины в точке — см. RibbonStep */
+  w?: number;
   seven?: string;
   lead?: number;
   /** половина толщины грани объёмного знака «7», px */
@@ -134,6 +138,7 @@ function resolve(steps: RibbonStep[], vw: number, vh: number, pins: Pin[]): Reso
         id: step.id,
         t: step.t,
         dt: step.dt,
+        w: step.w,
       });
     } else if ("loop" in step) {
       const r = rectOf(step.loop, pins);
@@ -685,8 +690,20 @@ export function buildRibbon(steps: RibbonStep[], vw: number, vh: number, radius:
     }
     return k;
   };
+  // толщина по точкам маршрута с w: плавно между ними, до первой и после последней — как в них
+  const widthKeys = pts.flatMap((r, i) => (r.w === undefined ? [] : [{ s: S[i], w: r.w }]));
+  const keyWidth = (s: number) => {
+    if (!widthKeys.length) return 1;
+    if (s <= widthKeys[0].s) return widthKeys[0].w;
+    for (let i = 1; i < widthKeys.length; i++) {
+      const a = widthKeys[i - 1];
+      const b = widthKeys[i];
+      if (s <= b.s) return a.w + (b.w - a.w) * smoothT((s - a.s) / (b.s - a.s || 1));
+    }
+    return widthKeys[widthKeys.length - 1].w;
+  };
   const widthAt = (s: number) => {
-    let w = 1;
+    let w = keyWidth(s);
     for (const g of sevenWidths) {
       let k = 1;
       if (s >= g.a && s <= g.b) k = g.w;

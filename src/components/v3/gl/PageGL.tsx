@@ -29,7 +29,8 @@ import {
 
 // birth — кадры «рождения» финального знака (плоская «7» выдавливается в объём), если есть
 export type SeqEntry = { el: HTMLElement; frames: HTMLImageElement[]; initial: number; birth?: HTMLImageElement[] };
-export type MorphEntry = { a: HTMLElement; b: HTMLElement; video: HTMLVideoElement; dip: string };
+/** delay — доля шкалы полёта, с которой карточка начинает двигаться (/v8: когда лента дошла до угла ролика). */
+export type MorphEntry = { a: HTMLElement; b: HTMLElement; video: HTMLVideoElement; dip: string; delay?: number };
 
 type Registry = {
   seq(entry: SeqEntry): () => void;
@@ -803,7 +804,8 @@ export function PageGL({ ribbon: steps, children }: { ribbon: RibbonStep[]; chil
         const rb = m.entry.b.getBoundingClientRect();
         const u = m.mesh.material.uniforms;
         // полёт: начинается, когда большая карточка входит снизу, кончается у верха экрана
-        const p = clamp01((vh * 0.98 - rb.top) / (vh * 0.86));
+        const delay = m.entry.delay ?? 0;
+        const p = clamp01(((vh * 0.98 - rb.top) / (vh * 0.86) - delay) / (1 - delay));
         const visible = (ra.bottom > -40 && ra.top < vh + 40) || (rb.bottom > -40 && rb.top < vh + 40) || (p > 0 && p < 1);
         m.mesh.visible = visible;
         if (!visible) continue;
@@ -828,7 +830,8 @@ export function PageGL({ ribbon: steps, children }: { ribbon: RibbonStep[]; chil
         const w = ra.width + (rb.width - ra.width) * ease(p);
         const h = ra.height + (rb.height - ra.height) * ease(p);
         u.uSize.value.set(w, h);
-        u.uRadius.value = 24 + (28 - 24) * p;
+        // /v8: ролик раскрывается из точки в углу — пока карточка крошечная, скругление не больше её половины
+        u.uRadius.value = Math.min(24 + (28 - 24) * p, w / 2, h / 2);
         u.uTint.value = 1 - ease(clamp01((p - 0.2) / 0.6));
         u.uTime.value = t;
         const dip = ribbon?.marks.get(m.entry.dip);
