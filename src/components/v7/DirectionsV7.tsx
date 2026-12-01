@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { GalleryShowcase } from "@/components/v7/DirectionsShowcase";
 import { directionsV7 } from "@/content/v7";
 
@@ -14,9 +16,11 @@ import { directionsV7 } from "@/content/v7";
 /** Сколько показывается одно направление: крупный текст поверх фото, даём дочитать. */
 const GALLERY_MS = 6000;
 
-export function DirectionsV7() {
+/** backdrop — /v8: атмосфера пустот позади заголовка и галереи. */
+export function DirectionsV7({ backdrop }: { backdrop?: ReactNode } = {}) {
   return (
     <section id="directions" data-ribbon="dirs" className="relative overflow-x-clip px-5 pt-24 pb-12 sm:px-8 lg:pt-32 lg:pb-16">
+      {backdrop}
       <div className="mx-auto max-w-[90rem]">
         <div className="relative z-10 grid gap-6 lg:grid-cols-12 lg:items-end">
           <h2 className="text-[clamp(2.4rem,5.4vw,5rem)] leading-[0.98] font-semibold tracking-[-0.045em] lg:col-span-6">

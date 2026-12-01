@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
 import { SEVEN_PATH, WORDMARK_PATHS } from "@/components/Logo";
@@ -321,7 +321,8 @@ const regionFragment = /* glsl */ `
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export function HeroGlobeV8() {
+/** backdrop — атмосфера пустоты слева вверху: под глобусом, над подложкой карточки. */
+export function HeroGlobeV8({ backdrop }: { backdrop?: ReactNode } = {}) {
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const logoRef = useRef<SVGSVGElement>(null);
@@ -1101,6 +1102,7 @@ export function HeroGlobeV8() {
       className="absolute inset-0 bg-[radial-gradient(120%_90%_at_70%_40%,#ffffff_0%,#edf1f1_65%)] text-fg dark:bg-[#030506] dark:bg-none"
     >
       {dark && <StarField />}
+      {backdrop}
       <canvas ref={canvasRef} aria-hidden className="absolute inset-0 h-full w-full" />
       {/* подложка под надписями первого экрана (они внизу слева) */}
       <div

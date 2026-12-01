@@ -10,14 +10,17 @@ type Props = {
   lead?: ReactNode;
   /** /v8: лента проходит волной за карточками — у ряда якорь data-ribbon="facts-cards", карточки её закрывают. */
   ribbonCards?: boolean;
+  /** /v8: атмосфера пустот позади заголовка и карточек; с ней блок и его содержимое — relative. */
+  backdrop?: ReactNode;
 };
 
 /** Почему нам доверяют: четыре крупных факта и бегущая строка вендоров. */
-export function FactsV3({ vendors: vendorsSlot, lead, ribbonCards }: Props = {}) {
+export function FactsV3({ vendors: vendorsSlot, lead, ribbonCards, backdrop }: Props = {}) {
   const vendors = [...trust.vendors, ...trust.vendors];
   return (
-    <section id="trust" data-ribbon="facts" className="overflow-hidden py-24 lg:py-32">
-      <div className="mx-auto w-full max-w-[90rem] px-5 sm:px-8">
+    <section id="trust" data-ribbon="facts" className={`overflow-hidden py-24 lg:py-32 ${backdrop ? "relative" : ""}`}>
+      {backdrop}
+      <div className={`mx-auto w-full max-w-[90rem] px-5 sm:px-8 ${backdrop ? "relative" : ""}`}>
         <div className={lead ? "grid gap-6 lg:grid-cols-12 lg:items-end" : undefined}>
           <h2 className={`text-[clamp(2.6rem,6.6vw,6.4rem)] leading-[0.95] font-semibold tracking-[-0.045em] ${lead ? "lg:col-span-7" : ""}`}>
             <span data-shift="-0.04" className="block will-change-transform">
@@ -36,7 +39,7 @@ export function FactsV3({ vendors: vendorsSlot, lead, ribbonCards }: Props = {})
         </ul>
       </div>
       {vendorsSlot ? (
-        <div className="mt-16 lg:mt-20">{vendorsSlot}</div>
+        <div className={`mt-16 lg:mt-20 ${backdrop ? "relative" : ""}`}>{vendorsSlot}</div>
       ) : (
         <div className="mt-16 lg:mt-20" aria-label="Работаем с продуктами вендоров">
           <div className="marquee flex w-max gap-[0.5em] text-[clamp(2.8rem,8vw,7rem)] leading-none font-bold tracking-[-0.045em] text-fg/15">
