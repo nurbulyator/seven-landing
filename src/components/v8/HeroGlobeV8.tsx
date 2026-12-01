@@ -16,7 +16,9 @@ import { clamp01 } from "@/lib/scroll";
 /**
  * Первый экран /v8 — короткая сцена (~4 с), играет, когда первый экран на виду:
  * 1) из темноты (в светлой теме — из светлого фона) проявляется глобус из точек и быстро доворачивается
- *    к Казахстану, по границе пробегает свечение, камера подходит — страна целиком, в сетке точек;
+ *    к Казахстану, по границе пробегает свечение, камера подходит — страна целиком, в сетке точек —
+ *    и, не останавливаясь, наклоняется вокруг северной границы; наклон идёт вместе с проявлением
+ *    логотипа и затихает, когда логотип проявился целиком;
  * 2) из Астаны расходится одна волна: по сетке страны бежит светлое кольцо, огоньки 20 областей
  *    вспыхивают, когда до них доходит фронт; та же волна идёт дальше и проявляет логотип Seven Hills
  *    of Kazakhstan (маска-круг из Астаны), по фронту по буквам скользит блик. Логотип при этом
@@ -28,7 +30,7 @@ import { clamp01 } from "@/lib/scroll";
  * Плашка справа вверху — продукты: сменяются сами по таймеру (шкала показывает отсчёт), стрелки
  * и отрезки шкалы листают вручную. «Пропустить» — сразу к концу, «Собрать заново» — с начала.
  * Цвета сцены — по теме сайта (светлая и тёмная).
- * С прокруткой (одним захватом до ролика) камера отъезжает — глобус целиком; тонкая нить сходит
+ * С прокруткой (одним захватом до ролика) камера отъезжает — глобус целиком; нить сходит
  * с северной границы Казахстана и спиралью обматывает шар, шар проворачивается и, отставая от
  * прокрутки, уменьшаясь, уходит вниз; нить с правого края шара спускается к краю карточки, где её
  * продолжает лента страницы (ribbonRouteV8).
@@ -55,6 +57,16 @@ const RISE_LINE = 296;
 /** На сколько логотип ниже черты до подъёма, единицы SVG. */
 const RISE_DY = 330;
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+/**
+ * Наклон камеры: начинается ещё на подходе и идёт вместе с подъёмом логотипа — камера не замирает
+ * перед логотипом, а останавливается, когда он проявился целиком (волна дошла до краёв).
+ * Камера поворачивается вокруг точки северной границы, из-под которой выходит логотип, — граница
+ * стоит на месте под логотипом, страна ложится под углом. Угол опускания (вид более сбоку), градусы;
+ * без крена — страна стоит ровно.
+ */
+const TILT_A = 1.5;
+const TILT_B = WAVE + WAVE_S;
+const TILT_PITCH = 16;
 /** Прокрутка (доля экрана), за которую камера отъезжает и глобус виден целиком. */
 const PULL_END = 0.14;
 /**
@@ -66,6 +78,8 @@ const PULL_END = 0.14;
  */
 const BAND_HEAD = 0.36;
 const BAND_TAIL = 0.7;
+/** Высота нити над границей (радиус шара — 1, граница — 1,004): приподнята, чтобы не сливаться с ней. */
+const RIM_R = 1.014;
 /** Толщина нити, px. */
 const BAND_PX = 5;
 const SPIN = -2.2;
@@ -503,7 +517,7 @@ export function HeroGlobeV8() {
           const north = lat(a) > lat(b) ? a : b;
           const step = Math.max(1, Math.floor(north.length / 80));
           rim.length = 0;
-          north.forEach((i, k) => (k % step === 0 || k === north.length - 1) && rim.push(pts[i].clone().multiplyScalar(1.008 / 1.004)));
+          north.forEach((i, k) => (k % step === 0 || k === north.length - 1) && rim.push(pts[i].clone().multiplyScalar(RIM_R / 1.004)));
         }
         const path = new THREE.CatmullRomCurve3(pts, true);
         globe.add(new THREE.Mesh(new THREE.TubeGeometry(path, 2400, 0.006, 5, true), glowMat));
@@ -634,6 +648,7 @@ export function HeroGlobeV8() {
     const bTmp = new THREE.Vector3();
     const cTmp = new THREE.Vector3();
     const fwd = new THREE.Vector3();
+    const tiltQ = new THREE.Quaternion();
     let shownEnded = false;
     let raf = 0;
     let prev = performance.now();
@@ -838,7 +853,7 @@ export function HeroGlobeV8() {
         const u = i / (SPIRAL_N - 1);
         const th = th0 - span * u;
         const la = la0 + (la1 - la0) * u;
-        const r = 1.008 + 0.1 * smooth(0, 0.5, span * u);
+        const r = RIM_R + 0.1 * smooth(0, 0.5, span * u);
         spiral[i].set(r * Math.cos(la) * Math.sin(th), r * Math.sin(la), r * Math.cos(la) * Math.cos(th));
         if (i) spiralLen += spiral[i].distanceTo(spiral[i - 1]);
         if (i) bandPath.push(spiral[i]);
@@ -865,18 +880,17 @@ export function HeroGlobeV8() {
         bandPath.push(leg[i]);
       }
       const total = rimLen + spiralLen + legLen;
-      const fRim = rimLen / total;
       const fLeg = (rimLen + spiralLen) / total;
       const head = clamp01(sc / BAND_HEAD);
       const tail = clamp01((sc - BAND_HEAD) / (BAND_TAIL - BAND_HEAD));
-      // толщина на экране: с границы 1,5 px, к началу спирали — BAND_PX; к камере полоса
+      // толщина на экране — BAND_PX по всему пути, и на границе тоже; к камере полоса
       // развёрнута чуть-чуть на шаре и целиком — на спуске к карточке
       const perPx = (2 * Math.tan((camera.fov * DEG) / 2)) / H;
       band.update(
         bandPath,
         head,
         tail,
-        (f, p) => (1.5 + (BAND_PX - 1.5) * smooth(fRim * 0.6, fRim + 0.12, f)) * perPx * p.distanceTo(camera.position),
+        (_f, p) => BAND_PX * perPx * p.distanceTo(camera.position),
         camera.position,
         (f) => 0.4 + 0.6 * smooth(fLeg - 0.03, fLeg + 0.05, f),
       );
@@ -930,6 +944,17 @@ export function HeroGlobeV8() {
         svg.style.left = "";
         svg.style.top = "";
         svg.style.width = "";
+      }
+      // наклон: жёсткий поворот камеры вокруг северной границы — она остаётся на том же месте экрана
+      const tilt = smooth(TILT_A, TILT_B, t);
+      if (tilt > 0 && kzNorth) {
+        globe.updateMatrixWorld();
+        const pivot = aTmp.copy(kzNorth).applyMatrix4(globe.matrixWorld);
+        bTmp.setFromMatrixColumn(camera.matrixWorld, 0);
+        tiltQ.setFromAxisAngle(bTmp, TILT_PITCH * DEG * tilt);
+        camera.position.sub(pivot).applyQuaternion(tiltQ).add(pivot);
+        camera.quaternion.premultiply(tiltQ);
+        camera.updateMatrixWorld();
       }
       halo.position.copy(globe.position);
       gridMat.uniforms.uFocus.value.copy(pose.target);
