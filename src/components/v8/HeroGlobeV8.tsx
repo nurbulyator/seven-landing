@@ -22,8 +22,8 @@ import { clamp01 } from "@/lib/scroll";
  * 2) из Астаны расходится одна волна: по сетке страны бежит светлое кольцо, огоньки 20 областей
  *    вспыхивают, когда до них доходит фронт; та же волна идёт дальше и проявляет логотип Seven Hills
  *    of Kazakhstan (маска-круг из Астаны), по фронту по буквам скользит блик. Логотип при этом
- *    поднимается из Казахстана: из-под черты у северной границы страны выходит знак «7», следом —
- *    надпись. В светлой теме вокруг букв — мягкое свечение цвета фона, чтобы точки глобуса
+ *    поднимается из Казахстана: из-под черты, наполовину изогнутой по северной границе страны
+ *    (на западе и востоке — ниже), выходит знак «7», следом — надпись. В светлой теме вокруг букв — мягкое свечение цвета фона, чтобы точки глобуса
  *    не лезли в надпись.
  * Как в /v7, Казахстан с логотипом — посередине между концом заголовка и правым краем, логотип над
  * страной; пара опускается ниже, если иначе логотип задел бы плашку продуктов.
@@ -57,6 +57,18 @@ const RISE_LINE = 296;
 /** На сколько логотип ниже черты до подъёма, единицы SVG. */
 const RISE_DY = 330;
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+/**
+ * Черта, из-под которой поднимается логотип, — не ровная: на SKY_MIX изогнута по северной границе
+ * страны (как она видна на экране, с наклоном камеры) и сглажена. На западе и востоке, где граница
+ * ниже, черта опускается — буквы там выходят чуть позже и из-за страны. Логотип стартует под самой
+ * низкой точкой черты; подъём — SKY_RISE_S (дорога длиннее, чем от ровной черты).
+ */
+const SKY_MIX = 0.5;
+const SKY_RISE_S = 1.2;
+/** Сглаживание черты: точек границы в каждую сторону. */
+const SKY_SMOOTH = 4;
+/** На сколько единиц SVG вниз продлена область логотипа: на старте он под чертой, ниже своей рамки. */
+const SKY_EXT = 800;
 /**
  * Наклон камеры: начинается ещё на подходе и идёт вместе с подъёмом логотипа — камера не замирает
  * перед логотипом, а останавливается, когда он проявился целиком (волна дошла до краёв).
@@ -321,6 +333,8 @@ export function HeroGlobeV8() {
   const darkRef = useRef(dark);
   const [product, setProduct] = useState(0);
   const [ended, setEnded] = useState(false);
+  /** Высота области логотипа (масок) — продлена вниз: на старте буквы ниже рамки svg. */
+  const boxH = LOGO_BOX.h + SKY_EXT;
 
   useEffect(() => {
     darkRef.current = dark;
@@ -457,6 +471,11 @@ export function HeroGlobeV8() {
 
     /** Северная граница Казахстана с востока на запад (координаты шара) — начало ленты сцены. */
     const rim: THREE.Vector3[] = [];
+    /** Та же северная граница на самой линии границы — по ней изогнута черта под логотипом. */
+    const sky: THREE.Vector3[] = [];
+    /** Черта под логотипом на экране (px от левого верхнего угла svg) — считается каждый кадр. */
+    const skyX: number[] = [];
+    const skyY: number[] = [];
     let kzWest: THREE.Vector3 | null = null;
     let kzEast: THREE.Vector3 | null = null;
     let kzNorth: THREE.Vector3 | null = null;
@@ -517,7 +536,12 @@ export function HeroGlobeV8() {
           const north = lat(a) > lat(b) ? a : b;
           const step = Math.max(1, Math.floor(north.length / 80));
           rim.length = 0;
-          north.forEach((i, k) => (k % step === 0 || k === north.length - 1) && rim.push(pts[i].clone().multiplyScalar(RIM_R / 1.004)));
+          sky.length = 0;
+          north.forEach((i, k) => {
+            if (k % step !== 0 && k !== north.length - 1) return;
+            rim.push(pts[i].clone().multiplyScalar(RIM_R / 1.004));
+            sky.push(pts[i]);
+          });
         }
         const path = new THREE.CatmullRomCurve3(pts, true);
         globe.add(new THREE.Mesh(new THREE.TubeGeometry(path, 2400, 0.006, 5, true), glowMat));
@@ -719,6 +743,7 @@ export function HeroGlobeV8() {
     const glintStops = glint ? Array.from(glint.querySelectorAll("stop")) : [];
     const riseSign = svgEl ? Array.from(svgEl.querySelectorAll<SVGGElement>("[data-rise='sign']")) : [];
     const riseWords = svgEl ? Array.from(svgEl.querySelectorAll<SVGGElement>("[data-rise='words']")) : [];
+    const riseRect = svgEl?.querySelector<SVGRectElement>("#v8-logo-rise rect") ?? null;
     const center = new THREE.Vector2();
     /**
      * Волна из Астаны: центр — Астана на экране, фронт доходит до самой дальней области или угла
@@ -767,6 +792,7 @@ export function HeroGlobeV8() {
       const cy = LOGO_BOX.y + (center.y - ly) * k;
       const R = Math.max(1, r * k);
       const B = band * k;
+
       for (const g of [reveal, glint]) {
         g?.setAttribute("cx", String(cx));
         g?.setAttribute("cy", String(cy));
@@ -780,8 +806,48 @@ export function HeroGlobeV8() {
       glintStops[3]?.setAttribute("offset", String(clamp01((R - B * 0.1) / R)));
       svg.style.setProperty("--glint", String(on));
 
-      // подъём из-под черты у границы страны: знак, следом надпись
-      const lift = (start: number) => RISE_DY * (1 - easeOut(clamp01((t - start) / RISE_S)));
+      // черта под логотипом: между ровной (RISE_LINE) и северной границей на экране, сглажена.
+      // Обрезка — на самом svg, вместе со свечением букв; пока границы нет — ровная черта в SVG
+      let dropTo = 0;
+      if (sky.length) {
+        const lw = lr.width;
+        const flat = (RISE_LINE - LOGO_BOX.y) / k;
+        sky.forEach((v, i) => {
+          const p = ndc(aTmp.copy(v).applyMatrix4(globe.matrixWorld));
+          skyX[i] = (p.x * 0.5 + 0.5) * W - lx;
+          skyY[i] = (0.5 - p.y * 0.5) * H - ly;
+        });
+        const far = 4000;
+        let line = "";
+        let low = -Infinity;
+        let xE = 0;
+        let yE = 0;
+        let xW = 0;
+        let yW = 0;
+        for (let i = 0; i < sky.length; i++) {
+          let sum = 0;
+          let cnt = 0;
+          for (let j = Math.max(0, i - SKY_SMOOTH); j <= Math.min(sky.length - 1, i + SKY_SMOOTH); j++, cnt++) sum += skyY[j];
+          // ниже ровной черты — только опускается (граница везде под логотипом)
+          const y = flat + SKY_MIX * Math.max(0, sum / cnt - flat);
+          const x = skyX[i];
+          line += `, ${x.toFixed(1)}px ${y.toFixed(1)}px`;
+          if (x >= 0 && x <= lw) low = Math.max(low, y);
+          if (i === 0) [xE, yE] = [x, y];
+          [xW, yW] = [x, y];
+        }
+        // за краями страны черта продолжается ровно
+        if (xW > 0) low = Math.max(low, yW);
+        if (xE < lw) low = Math.max(low, yE);
+        svg.style.clipPath = `polygon(${-far}px ${-far}px, ${lw + far}px ${-far}px, ${lw + far}px ${yE.toFixed(1)}px${line}, ${-far}px ${yW.toFixed(1)}px)`;
+        // верх букв — 0 в единицах SVG: на старте он под самой низкой точкой черты
+        dropTo = Math.max(RISE_DY, LOGO_BOX.y + low * k + 6);
+      }
+      riseRect?.setAttribute("height", String(dropTo > 0 ? LOGO_BOX.h + SKY_EXT : RISE_LINE - LOGO_BOX.y));
+
+      // подъём из-под черты: знак, следом надпись
+      const [dy, dur] = dropTo > 0 ? [dropTo, SKY_RISE_S] : [RISE_DY, RISE_S];
+      const lift = (start: number) => dy * (1 - easeOut(clamp01((t - start) / dur)));
       riseSign.forEach((g) => g.setAttribute("transform", `translate(0 ${lift(RISE)})`));
       riseWords.forEach((g) => g.setAttribute("transform", `translate(0 ${lift(RISE + RISE_WORDS)})`));
     };
@@ -1048,7 +1114,11 @@ export function HeroGlobeV8() {
         viewBox={`${LOGO_BOX.x} ${LOGO_BOX.y} ${LOGO_BOX.w} ${LOGO_BOX.h}`}
         aria-hidden
         // в светлой теме — мягкое свечение цвета фона по контуру букв: точки глобуса не лезут в надпись
-        style={dark ? undefined : { filter: "drop-shadow(0 0 5px #f7f9f9) drop-shadow(0 0 12px #f7f9f9) drop-shadow(0 0 22px #f7f9f9)" }}
+        style={{
+          ...(dark ? {} : { filter: "drop-shadow(0 0 5px #f7f9f9) drop-shadow(0 0 12px #f7f9f9) drop-shadow(0 0 22px #f7f9f9)" }),
+          // на старте буквы ниже рамки svg — их прячет черта, а не рамка
+          overflow: "visible",
+        }}
         className="pointer-events-none absolute top-[16%] left-1/2 w-[min(72vw,26rem)] -translate-x-1/2 lg:top-[21%] lg:left-[73%] lg:w-[min(36vw,34rem)]"
       >
         <defs>
@@ -1063,14 +1133,15 @@ export function HeroGlobeV8() {
             <stop offset={0} stopColor="#fff" />
             <stop offset={0} stopColor="#000" />
           </radialGradient>
-          <mask id="v8-logo-reveal" maskUnits="userSpaceOnUse" x={LOGO_BOX.x} y={LOGO_BOX.y} width={LOGO_BOX.w} height={LOGO_BOX.h}>
-            <rect x={LOGO_BOX.x} y={LOGO_BOX.y} width={LOGO_BOX.w} height={LOGO_BOX.h} fill="url(#v8-wave)" />
+          <mask id="v8-logo-reveal" maskUnits="userSpaceOnUse" x={LOGO_BOX.x} y={LOGO_BOX.y} width={LOGO_BOX.w} height={boxH}>
+            <rect x={LOGO_BOX.x} y={LOGO_BOX.y} width={LOGO_BOX.w} height={boxH} fill="url(#v8-wave)" />
           </mask>
+          {/* ровная черта — пока нет границы страны; потом обрезает изогнутая черта (clip-path на svg) */}
           <clipPath id="v8-logo-rise">
             <rect x={LOGO_BOX.x} y={LOGO_BOX.y} width={LOGO_BOX.w} height={RISE_LINE - LOGO_BOX.y} />
           </clipPath>
-          <mask id="v8-logo-glint" maskUnits="userSpaceOnUse" x={LOGO_BOX.x} y={LOGO_BOX.y} width={LOGO_BOX.w} height={LOGO_BOX.h}>
-            <rect x={LOGO_BOX.x} y={LOGO_BOX.y} width={LOGO_BOX.w} height={LOGO_BOX.h} fill="url(#v8-glint)" />
+          <mask id="v8-logo-glint" maskUnits="userSpaceOnUse" x={LOGO_BOX.x} y={LOGO_BOX.y} width={LOGO_BOX.w} height={boxH}>
+            <rect x={LOGO_BOX.x} y={LOGO_BOX.y} width={LOGO_BOX.w} height={boxH} fill="url(#v8-glint)" />
           </mask>
         </defs>
         <g clipPath="url(#v8-logo-rise)">
