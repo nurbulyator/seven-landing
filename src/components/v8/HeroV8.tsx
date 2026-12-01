@@ -3,27 +3,30 @@
 import dynamic from "next/dynamic";
 
 import SpecularButton from "@/components/reactbits/SpecularButton";
+import { useTheme } from "@/components/ThemeToggle";
 import { heroV3 } from "@/content/v3";
 import { scrollToSection } from "@/lib/scroll";
 
-/** Облёт Казахстана — отдельным чанком и только на клиенте. */
-const HeroGlobe = dynamic(() => import("@/components/v7/HeroGlobe").then((m) => m.HeroGlobe), { ssr: false });
+/** Глобус с Казахстаном и сборкой логотипа — отдельным чанком и только на клиенте. */
+const HeroGlobeV8 = dynamic(() => import("@/components/v8/HeroGlobeV8").then((m) => m.HeroGlobeV8), { ssr: false });
 
 /**
- * Первый экран /v8 — вариант «Глобус» из /v7 без переключателей «Версия» и «Фон»:
- * облёт Казахстана с продуктами из частиц, тёмная карточка, кнопки «Specular Button».
+ * Первый экран /v8 — вариант «Глобус» из /v7 без переключателей «Версия» и «Фон» и без облёта
+ * продуктов: глобус → Казахстан и 20 огоньков областей → логотип; продукты — плашкой справа вверху.
+ * Карточка в теме сайта: светлая в светлой, тёмная в тёмной. Кнопки «Specular Button».
  */
 export function HeroV8() {
+  const dark = useTheme() === "dark";
   return (
     <section id="top" className="relative px-2.5 pt-[4.25rem] sm:px-4">
       <div
         data-ribbon="hero"
-        className="relative h-[calc(100svh-5.75rem)] min-h-[34rem] overflow-hidden rounded-[2rem] bg-[radial-gradient(120%_90%_at_70%_40%,#13201f_0%,#070c0e_60%)]"
+        className="relative h-[calc(100svh-5.75rem)] min-h-[34rem] overflow-hidden rounded-[2rem] bg-[radial-gradient(120%_90%_at_70%_40%,#ffffff_0%,#edf1f1_65%)] dark:bg-[radial-gradient(120%_90%_at_70%_40%,#13201f_0%,#070c0e_60%)]"
       >
-        <HeroGlobe />
+        <HeroGlobeV8 />
 
-        <div className="pointer-events-none relative z-10 flex h-full flex-col justify-end p-6 text-white sm:p-10 lg:p-14">
-          <p className="text-[0.95rem] font-medium text-[#7fe3e8]">{heroV3.eyebrow}</p>
+        <div className="pointer-events-none relative z-10 flex h-full flex-col justify-end p-6 text-fg sm:p-10 lg:p-14">
+          <p className="text-[0.95rem] font-medium text-accent-ink dark:text-[#7fe3e8]">{heroV3.eyebrow}</p>
           <h1 className="mt-3 text-[clamp(2.2rem,7.4vw,7.2rem)] leading-[0.95] font-semibold tracking-[-0.045em]">
             {heroV3.title.map((line) => (
               <span key={line} className="block">
@@ -32,7 +35,7 @@ export function HeroV8() {
             ))}
           </h1>
           <div className="mt-6 flex flex-col items-start gap-6">
-            <p className="max-w-[32rem] text-[1.05rem] leading-snug text-white/75 sm:text-[1.2rem]">{heroV3.lead}</p>
+            <p className="max-w-[32rem] text-[1.05rem] leading-snug text-fg/75 sm:text-[1.2rem]">{heroV3.lead}</p>
             <div className="pointer-events-auto flex flex-wrap gap-3">
               <SpecularButton
                 size="md"
@@ -53,11 +56,11 @@ export function HeroV8() {
                 radius={999}
                 glow={0}
                 blur={12}
-                tint="#ffffff"
-                tintOpacity={0.12}
-                textColor="#ffffff"
+                tint={dark ? "#ffffff" : "#111618"}
+                tintOpacity={dark ? 0.12 : 0.06}
+                textColor={dark ? "#ffffff" : "#111618"}
                 lineColor="#ffffff"
-                baseColor="#5b6466"
+                baseColor={dark ? "#5b6466" : "#9aa5a7"}
                 onClick={() => scrollToSection("directions")}
                 className="whitespace-nowrap"
               >

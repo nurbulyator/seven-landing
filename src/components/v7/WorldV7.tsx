@@ -41,7 +41,7 @@ const FLY_S = 0.9;
 const BACK_S = 0.8;
 const SPREAD_S = 0.7;
 /** Центры 20 областей Казахстана (17 областей и Астана, Алматы, Шымкент): lat, lon. */
-const REGIONS: [number, number][] = [
+export const REGIONS: [number, number][] = [
   [51.17, 71.45], // Астана
   [43.24, 76.89], // Алматы
   [42.32, 69.59], // Шымкент
