@@ -20,6 +20,14 @@ export const introV3 = {
 
 export const reelV3 = { left: "SEVEN", right: "HILLS", caption: "ЦОД, серверные, сети — то, на чём держатся информационные системы." } as const;
 
+/** /v8: в большом ролике — промо (video/, Remotion) вместо коридора ЦОД. */
+export const reelPromo = {
+  label: "Промо-ролик Seven Hills of Kazakhstan",
+  caption: "Seven Hills of Kazakhstan в цифрах: с 2005 года, 20 областей, 250+ учреждений в год, свои продукты, три страны.",
+  play: "Смотреть",
+  pause: "Пауза",
+} as const;
+
 /** Карточки продуктов: условные интерфейсы, нарисованные кодом (ProductUIs.tsx). */
 export const workV3 = {
   title: "Свои продукты",

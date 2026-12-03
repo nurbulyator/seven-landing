@@ -43,7 +43,7 @@ export default function V8Page() {
       <SmoothScroll reelFrom={0} reelMs={2000} landing={false} />
       <main>
         <HeroV8 />
-        <ReelV6 seed />
+        <ReelV6 seed promo />
         <NumbersV7 />
         <DirectionsV7 backdrop={<AtmosphereV8 zone="dirs" />} />
         <FactsV3

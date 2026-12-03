@@ -1,13 +1,28 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { SEVEN_PATH } from "@/components/Logo";
+import { useTheme } from "@/components/ThemeToggle";
 import { usePageGL } from "@/components/v3/gl/PageGL";
-import { reelV3 } from "@/content/v3";
+import { reelPromo, reelV3 } from "@/content/v3";
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+
+// телефон в портрете — вертикальная версия промо (карточка там выше ширины)
+const PORTRAIT = "(max-width: 639px) and (orientation: portrait)";
+function usePortrait() {
+  return useSyncExternalStore(
+    (cb) => {
+      const mq = matchMedia(PORTRAIT);
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => matchMedia(PORTRAIT).matches,
+    () => false,
+  );
+}
 
 /**
  * Большой ролик /v6 — как PLAY ▶ REEL у lusion, только SEVEN «7» HILLS. Слова стоят в центре
@@ -17,8 +32,11 @@ const ease = (t: number) => 1 - Math.pow(1 - t, 3);
  * Шкала p та же, что у полёта карточки в PageGL.
  * seed (/v8, вступления нет) — видео не вылетает из карточки вступления, а раскрывается из правого
  * верхнего угла самого ролика (data-ribbon="reel-seed" — точка в углу): тот же полёт углов и изгиб.
+ * promo (/v8) — вместо коридора ЦОД промо-ролик (video/, Remotion) в теме сайта, на телефоне — вертикальный.
+ * Пока карточка летит, ролик стоит на первом кадре и слова не белеют; когда она встала на место,
+ * слова гаснут и ролик идёт с начала. Вне экрана — пауза, при прокрутке назад вверх — снова к началу.
  */
-export function ReelV6({ seed = false }: { seed?: boolean } = {}) {
+export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?: boolean } = {}) {
   const boxRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const wordsRef = useRef<HTMLDivElement>(null);
@@ -26,6 +44,16 @@ export function ReelV6({ seed = false }: { seed?: boolean } = {}) {
   const rightRef = useRef<HTMLSpanElement>(null);
   const markRef = useRef<HTMLSpanElement>(null);
   const gl = usePageGL();
+  const theme = useTheme();
+  const portrait = usePortrait();
+  // open — карточка встала и ролик показан (слова погашены); playing — для подписи кнопки
+  const [open, setOpen] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const ctl = useRef({ open: false, timer: 0, userPaused: false, offscreen: false });
+
+  const name = `promo-${theme}${portrait ? "-vertical" : ""}`;
+  const src = promo ? `/v8/media/${name}.mp4` : "/v2/media/corridor.mp4";
+  const poster = promo ? `/v8/media/${name}.jpg` : "/v2/media/corridor.jpg";
 
   useEffect(() => {
     const b = boxRef.current;
@@ -33,10 +61,25 @@ export function ReelV6({ seed = false }: { seed?: boolean } = {}) {
     const a = document.querySelector<HTMLElement>(`[data-ribbon="${seed ? "reel-seed" : "intro-card"}"]`);
     if (!b || !video || !a || !gl) return;
     // /v8: ролик раскрывается, когда лента доходит до его угла (ribbonRouteV8), а не сразу при въезде
-    return gl.morph({ a, b, video, dip: "dip", delay: seed ? 0.35 : 0 });
-  }, [gl, seed]);
+    return gl.morph({ a, b, video, dip: "dip", delay: seed ? 0.35 : 0, manual: promo });
+  }, [gl, seed, promo]);
 
   useEffect(() => {
+    const c = ctl.current;
+    // «уменьшить движение» — ролик сам не запускается, только по кнопке
+    c.userPaused = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reset = () => {
+      const v = videoRef.current;
+      clearTimeout(c.timer);
+      c.timer = 0;
+      c.open = false;
+      setOpen(false);
+      if (v) {
+        v.pause();
+        v.currentTime = 0;
+      }
+    };
+
     let raf = 0;
     const tick = () => {
       raf = requestAnimationFrame(tick);
@@ -44,15 +87,39 @@ export function ReelV6({ seed = false }: { seed?: boolean } = {}) {
       if (!b) return;
       const r = b.getBoundingClientRect();
       const vh = window.innerHeight;
-      if (r.bottom < 0 || r.top > vh) return;
+      const v = videoRef.current;
+      if (r.bottom < 0 || r.top > vh) {
+        if (promo && v && !v.paused) {
+          v.pause();
+          c.offscreen = true;
+        }
+        return;
+      }
       const p = clamp01((vh * 0.98 - r.top) / (vh * 0.86));
+      if (promo && v) {
+        if (c.offscreen) {
+          c.offscreen = false;
+          if (c.open && !c.userPaused) v.play().catch(() => {});
+        }
+        if (p >= 0.97 && !c.open && !c.timer) {
+          c.timer = window.setTimeout(() => {
+            c.timer = 0;
+            c.open = true;
+            setOpen(true);
+            v.currentTime = 0;
+            if (!c.userPaused) v.play().catch(() => {});
+          }, 450);
+        } else if (p < 0.85 && (c.open || c.timer)) {
+          reset();
+        }
+      }
       // слова попадают на экран примерно с середины полёта — сходятся они именно там, на виду
       const meet = clamp01((p - 0.45) / 0.55);
       const apart = (1 - meet * meet * (3 - 2 * meet)) * window.innerWidth * 0.32;
       if (leftRef.current) leftRef.current.style.transform = `translateX(${-apart}px)`;
       if (rightRef.current) rightRef.current.style.transform = `translateX(${apart}px)`;
-      // цвет: текст страницы → белый, когда видео уже под словами
-      if (wordsRef.current) wordsRef.current.style.setProperty("--on-video", String(clamp01((p - 0.55) / 0.25)));
+      // цвет: текст страницы → белый, когда видео уже под словами (у промо фон в теме сайта — не белеют)
+      if (wordsRef.current && !promo) wordsRef.current.style.setProperty("--on-video", String(clamp01((p - 0.55) / 0.25)));
       if (markRef.current) {
         const k = ease(clamp01((p - 0.7) / 0.3));
         markRef.current.style.width = `${k * 1.9}em`;
@@ -60,31 +127,76 @@ export function ReelV6({ seed = false }: { seed?: boolean } = {}) {
       }
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, []);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(c.timer);
+    };
+  }, [promo]);
+
+  // сменилась тема или ориентация — новый файл; если ролик шёл, продолжаем с начала нового
+  useEffect(() => {
+    const v = videoRef.current;
+    const c = ctl.current;
+    if (promo && v && c.open && !c.userPaused && !c.offscreen) v.play().catch(() => {});
+  }, [promo, src]);
+
+  const toggle = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    ctl.current.userPaused = !v.paused;
+    if (v.paused) v.play().catch(() => {});
+    else v.pause();
+  };
+
+  const h = promo
+    ? "h-[min(82svh,56vw)] max-sm:h-[min(82svh,160vw)]"
+    : "h-[min(82svh,56vw)]";
 
   return (
-    <section data-ribbon="reel" aria-label="Видео: центр обработки данных" className="px-2.5 pb-20 sm:px-4 lg:pb-28">
-      <div ref={boxRef} data-ribbon="reel-card" className="relative h-[min(82svh,56vw)] min-h-[22rem] overflow-hidden rounded-[28px]">
+    <section
+      data-ribbon="reel"
+      aria-label={promo ? reelPromo.label : "Видео: центр обработки данных"}
+      className="px-2.5 pb-20 sm:px-4 lg:pb-28"
+    >
+      <div ref={boxRef} data-ribbon="reel-card" className={`relative ${h} min-h-[22rem] overflow-hidden rounded-[28px]`}>
         <video
           ref={videoRef}
-          src="/v2/media/corridor.mp4"
-          poster="/v2/media/corridor.jpg"
+          src={src}
+          poster={poster}
           muted
           loop
-          autoPlay
+          autoPlay={!promo}
           playsInline
           preload="auto"
-          aria-hidden
+          aria-hidden={!promo}
+          aria-label={promo ? reelPromo.label : undefined}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
           className="gl-hide absolute inset-0 h-full w-full object-cover"
         />
         {seed && <div aria-hidden data-ribbon="reel-seed" className="pointer-events-none absolute top-0 right-0 size-0" />}
+        {promo && (
+          <button
+            type="button"
+            onClick={toggle}
+            tabIndex={open ? 0 : -1}
+            aria-label={playing ? `${reelPromo.pause}: ${reelPromo.label}` : `${reelPromo.play}: ${reelPromo.label}`}
+            className={`absolute right-4 bottom-4 z-20 flex h-10 cursor-pointer items-center gap-2 rounded-full bg-bg/75 pr-4 pl-3.5 text-[0.9rem] font-medium text-fg shadow-[0_1px_0_rgb(0_0_0/0.04),0_6px_20px_-8px_rgb(0_0_0/0.25)] backdrop-blur-md transition-opacity duration-500 hover:bg-bg/90 sm:right-6 sm:bottom-6 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+          >
+            <svg viewBox="0 0 16 16" className="size-3.5" fill="currentColor" aria-hidden>
+              {playing ? <path d="M4 2.5h2.6v11H4zM9.4 2.5H12v11H9.4z" /> : <path d="M4.5 2.2v11.6L13.5 8z" />}
+            </svg>
+            {playing ? reelPromo.pause : reelPromo.play}
+          </button>
+        )}
       </div>
       <div
         ref={wordsRef}
         aria-hidden
         style={{ color: "color-mix(in srgb, var(--fg), #fff calc(var(--on-video, 0) * 100%))" }}
-        className="pointer-events-none relative z-10 -mt-[max(min(82svh,56vw),22rem)] flex h-[min(82svh,56vw)] min-h-[22rem] items-center justify-center gap-[0.25em] text-[clamp(2.4rem,7vw,7rem)] leading-none font-semibold tracking-[-0.05em]"
+        className={`pointer-events-none relative z-10 flex ${h} min-h-[22rem] items-center justify-center gap-[0.25em] text-[clamp(2.4rem,7vw,7rem)] leading-none font-semibold tracking-[-0.05em] transition-opacity duration-700 ${
+          promo ? "-mt-[max(min(82svh,56vw),22rem)] max-sm:-mt-[max(min(82svh,160vw),22rem)]" : "-mt-[max(min(82svh,56vw),22rem)]"
+        } ${open ? "opacity-0" : "opacity-100"}`}
       >
         <span ref={leftRef} className="will-change-transform">
           {reelV3.left}
@@ -101,7 +213,9 @@ export function ReelV6({ seed = false }: { seed?: boolean } = {}) {
           {reelV3.right}
         </span>
       </div>
-      <p className="mx-auto mt-6 max-w-[90rem] px-3 text-[1.05rem] leading-snug text-muted sm:px-6">{reelV3.caption}</p>
+      <p className="mx-auto mt-6 max-w-[90rem] px-3 text-[1.05rem] leading-snug text-muted sm:px-6">
+        {promo ? reelPromo.caption : reelV3.caption}
+      </p>
     </section>
   );
 }
