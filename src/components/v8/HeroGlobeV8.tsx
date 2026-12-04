@@ -620,7 +620,8 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
     const resize = () => {
       W = canvas.clientWidth;
       H = canvas.clientHeight;
-      const dpr = Math.min(window.devicePixelRatio, 2);
+      // как у глобуса «Три страны»: на Retina ×1.5 вместо ×2 — почти вдвое меньше пикселей
+      const dpr = Math.min(window.devicePixelRatio, 1.5);
       renderer.setPixelRatio(dpr);
       renderer.setSize(W, H, false);
       camera.aspect = W / H;

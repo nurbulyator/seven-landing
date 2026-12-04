@@ -53,6 +53,9 @@ RUN addgroup -g 1001 -S nodejs && adduser -u 1001 -S nextjs -G nodejs
 COPY --from=build --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=build --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=build --chown=nextjs:nodejs /app/public ./public
+# Mount point of the image-cache volume: a new named volume takes this owner,
+# so the app can write optimised images into it.
+RUN mkdir -p .next/cache/images && chown -R nextjs:nodejs .next/cache
 USER nextjs
 EXPOSE 3000
 # Exec form, no shell wrapper: SIGTERM reaches Node directly, so `docker stop`

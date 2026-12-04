@@ -5,7 +5,6 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { FactsV3 } from "@/components/v3/sections/FactsV3";
 import { PartnersLoop } from "@/components/v6/PartnersLoop";
 import { ReelV6 } from "@/components/v6/ReelV6";
-import { SmoothScroll } from "@/components/v6/SmoothScroll";
 import { ContactV7 } from "@/components/v7/ContactV7";
 import { DirectionsV7 } from "@/components/v7/DirectionsV7";
 import { NumbersV7 } from "@/components/v7/NumbersV7";
@@ -28,9 +27,7 @@ export function HomeView() {
   return (
     <PageGLV8>
       <SiteHeader />
-      {/* первое же движение колеса запускает захват: одним проигрышем камера отъезжает, лента обходит
-          глобус и доходит до ролика, ролик раскрывается; вверх — так же обратно к первому экрану */}
-      <SmoothScroll reelFrom={0} reelMs={2000} landing={false} />
+      {/* прокрутка — браузерная: колесо не перехватывается, ролик раскрывается вслед за прокруткой */}
       <main>
         <HeroV8 />
         <ReelV6 seed promo />

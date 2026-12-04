@@ -414,8 +414,9 @@ export function PageGL({ ribbon: steps, children }: { ribbon: RibbonStep[]; chil
     const resize = () => {
       vw = window.innerWidth;
       vh = window.innerHeight;
-      // плотнее экрана (×1.5, но не больше 2): тонкие края плоской ленты не дробятся на пиксели
-      renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio, 1) * 1.5, 2));
+      // чуть плотнее экрана (×1.25, но не больше 1.5): края ленты сглаживает MSAA, а слой во весь
+      // экран перерисовывается каждый кадр — на Retina ×2 он стоил вдвое больше пикселей, чем ×1.5
+      renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio, 1) * 1.25, 1.5));
       renderer.setSize(vw, vh, false);
       const buf = renderer.getDrawingBufferSize(new THREE.Vector2());
       // карта высоты гладкая — хватает половины разрешения (и вчетверо меньше видеопамяти)
