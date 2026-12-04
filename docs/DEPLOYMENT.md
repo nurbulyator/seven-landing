@@ -183,9 +183,15 @@ docker compose -f /opt/seven-hills-site/compose.yaml exec -T postgres psql -U se
 систему из `/etc/nginx/demo-systems/` внутри своего `server {}`.
 
 ```bash
+sudo cp deploy/nginx/conf.d/seven-hills-site-cache.conf /etc/nginx/conf.d/
 sudo cp deploy/nginx/demo-systems/site.conf /etc/nginx/demo-systems/
 sudo nginx -t && sudo systemctl reload nginx
 ```
+
+`seven-hills-site-cache.conf` (уровень `http`) переводит страницы на `Cache-Control:
+no-cache`. Без него браузеры читают `stale-while-revalidate` на год из заголовка Next
+и после выкладки показывают сохранённую старую версию. `site.conf` без этого файла
+не пройдёт `nginx -t`, поэтому их копируют вместе.
 
 nginx общий для всех проектов сервера: `nginx -t` обязателен, ошибка в одном
 файле блокирует перезагрузку всех сайтов. DNS и проброс `8443 → 10.10.3.7:443`
