@@ -56,6 +56,24 @@ export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?
   const [open, setOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
   const ctl = useRef({ open: false, timer: 0, userPaused: false, offscreen: false });
+  // промо весит 10–14 МБ: сразу берём только начало файла (первый кадр для карточки), а целиком
+  // качаем с первой прокруткой или чуть позже загрузки страницы — не отнимаем канал у первого экрана
+  const [eager, setEager] = useState(!promo);
+  useEffect(() => {
+    if (eager) return;
+    const go = () => setEager(true);
+    const events = ["scroll", "wheel", "touchstart", "keydown"] as const;
+    for (const e of events) window.addEventListener(e, go, { once: true, passive: true });
+    let timer = 0;
+    const later = () => (timer = window.setTimeout(go, 2500));
+    if (document.readyState === "complete") later();
+    else window.addEventListener("load", later, { once: true });
+    return () => {
+      for (const e of events) window.removeEventListener(e, go);
+      window.removeEventListener("load", later);
+      clearTimeout(timer);
+    };
+  }, [eager]);
 
   const name = `promo-${theme}${portrait ? "-vertical" : ""}`;
   const src = withBasePath(promo ? `/v8/media/${name}.mp4` : "/v2/media/corridor.mp4");
@@ -154,9 +172,11 @@ export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?
     else v.pause();
   };
 
+  // промо — ровно в пропорции ролика (16:9, на телефоне в портрете 9:16), не выше 82% экрана:
+  // окно шире кадра обрезало бы верх и низ ролика. Коридор ЦОД — фон, его можно обрезать.
   const h = promo
-    ? "h-[min(82svh,56vw)] max-sm:h-[min(82svh,160vw)]"
-    : "h-[min(82svh,56vw)]";
+    ? "aspect-video w-[min(100%,calc(82svh*16/9))] max-sm:portrait:aspect-[9/16] max-sm:portrait:w-[min(100%,calc(82svh*9/16))]"
+    : "h-[min(82svh,56vw)] min-h-[22rem]";
 
   return (
     <section
@@ -164,7 +184,8 @@ export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?
       aria-label={promo ? reelPromo.label : "Видео: центр обработки данных"}
       className="px-2.5 pb-20 sm:px-4 lg:pb-28"
     >
-      <div ref={boxRef} data-ribbon="reel-card" className={`relative ${h} min-h-[22rem] overflow-hidden rounded-[28px]`}>
+      <div className={promo ? `relative mx-auto ${h}` : undefined}>
+      <div ref={boxRef} data-ribbon="reel-card" className={`relative overflow-hidden rounded-[28px] ${promo ? "h-full w-full" : h}`}>
         <video
           ref={videoRef}
           src={src}
@@ -173,7 +194,7 @@ export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?
           loop
           autoPlay={!promo}
           playsInline
-          preload="auto"
+          preload={eager ? "auto" : "metadata"}
           aria-hidden={!promo}
           aria-label={promo ? reelPromo.label : undefined}
           onPlay={() => setPlaying(true)}
@@ -200,8 +221,8 @@ export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?
         ref={wordsRef}
         aria-hidden
         style={{ color: "color-mix(in srgb, var(--fg), #fff calc(var(--on-video, 0) * 100%))" }}
-        className={`pointer-events-none relative z-10 flex ${h} min-h-[22rem] items-center justify-center gap-[0.25em] text-[clamp(2.4rem,7vw,7rem)] leading-none font-semibold tracking-[-0.05em] transition-opacity duration-700 ${
-          promo ? "-mt-[max(min(82svh,56vw),22rem)] max-sm:-mt-[max(min(82svh,160vw),22rem)]" : "-mt-[max(min(82svh,56vw),22rem)]"
+        className={`pointer-events-none z-10 flex items-center justify-center gap-[0.25em] text-[clamp(2.4rem,7vw,7rem)] leading-none font-semibold tracking-[-0.05em] transition-opacity duration-700 ${
+          promo ? "absolute inset-0" : `relative ${h} -mt-[max(min(82svh,56vw),22rem)]`
         } ${open ? "opacity-0" : "opacity-100"}`}
       >
         <span ref={leftRef} className="will-change-transform">
@@ -218,6 +239,7 @@ export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?
         <span ref={rightRef} className="will-change-transform">
           {reel.right}
         </span>
+      </div>
       </div>
       <p className="mx-auto mt-6 max-w-[90rem] px-3 text-[1.05rem] leading-snug text-muted sm:px-6">
         {promo ? reel.caption : corridorCaption}

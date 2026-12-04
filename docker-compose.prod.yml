@@ -22,6 +22,10 @@ services:
     # Loopback only: nginx is the only thing that may reach the app.
     ports:
       - "127.0.0.1:${APP_PORT:-3230}:3000"
+    # Optimised images (/_next/image) outlive a release: otherwise the first
+    # visitors after every deploy wait while each picture is re-encoded.
+    volumes:
+      - image-cache:/app/.next/cache/images
     healthcheck:
       # /api/health answers 503 while the database is unreachable, so
       # `docker compose up --wait` fails the deploy instead of serving errors.
@@ -80,3 +84,4 @@ services:
 volumes:
   postgres-data:
   minio-data:
+  image-cache:
