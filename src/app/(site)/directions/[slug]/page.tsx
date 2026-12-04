@@ -6,7 +6,7 @@ import { catalogSolutions } from "@/site/catalog-content.js";
 import { publishedEntry } from "@/site/cms-content";
 import { EntryText, entryParagraphs } from "@/site/components/entry-text";
 import { JsonLd } from "@/site/components/json-ld";
-import { getLiveHomeContent } from "@/site/content/live";
+import { getLiveHomeContent, getLiveProducts } from "@/site/content/live";
 import { directionPhoto } from "@/site/direction-photos";
 import { routeSlug } from "@/site/lib/entry-slug";
 import { pageMetadata } from "@/site/lib/page-metadata";
@@ -55,7 +55,13 @@ export default async function DirectionPage({ params }: { params: Promise<{ slug
   // A real 404 for an unknown slug, not an empty page that answers 200.
   if (!detail) notFound();
 
-  const related = staticDirection ? catalogSolutions.filter((entry: { direction: string }) => entry.direction === staticDirection.label) : [];
+  // Names and leads of the related products as the editor left them in the CMS.
+  const products = staticDirection ? (await getLiveProducts()).pages : {};
+  const related = staticDirection
+    ? catalogSolutions
+      .filter((entry: { direction: string }) => entry.direction === staticDirection.label)
+      .map((entry: { slug: string; category: string; title: string; lead: string }) => ({ ...entry, title: products[entry.slug]?.title || entry.title, lead: products[entry.slug]?.lead || entry.lead }))
+    : [];
   const photo = staticDirection ? directionPhoto(staticDirection.slug, index, (await getLiveHomeContent()).pictures) : undefined;
 
   return (

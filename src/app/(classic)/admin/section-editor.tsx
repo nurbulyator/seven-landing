@@ -717,6 +717,24 @@ function SectionEditor({ section, site, displayName = "", pages, locales, embedd
     </label>
   );
 
+  /**
+   * Embedded in the main panel there is no page menu of the section's own, so a
+   * section of several pages — the product pages — picks its page here. A page
+   * with unsaved edits says so in its option.
+   */
+  const pageOptions = payload?.pages ?? pages;
+  const pageSelect = embedded && pageOptions.length > 1 && (
+    <label className="section-editor__locales section-editor__pages">
+      <span className="sr-only">Страница</span>
+      <select value={activePage} onChange={(event) => { setActivePage(event.target.value); setOpenBlock(null); }} disabled={saving}>
+        {pageOptions.map((option) => (
+          <option key={option.id} value={option.id}>{changedByPage[option.id] ? `${option.label} · не сохранено: ${changedByPage[option.id]}` : option.label}</option>
+        ))}
+      </select>
+      <ChevronDown size={15} strokeWidth={2} aria-hidden="true" />
+    </label>
+  );
+
   const multilingual = (payload?.locales ?? locales).length > 1;
   const preview = Boolean(previewSrc && page);
   const previewUrl = previewSrc && page ? previewSrc.replace("{page}", encodeURIComponent(page.id)).replace("{locale}", encodeURIComponent(locale)) : "";
@@ -741,6 +759,7 @@ function SectionEditor({ section, site, displayName = "", pages, locales, embedd
               <Segmented label="Что показать" options={[{ value: "blocks" as const, label: "Блоки" }, { value: "preview" as const, label: "Предпросмотр" }]} value={pane} onChange={setPane} />
             </span>
           )}
+          {pageSelect}
           {multilingual && languageSelect}
           <span className="cms-muted">
             {payload ? plural(blocks.length, "блок", "блока", "блоков") : "Загружаем…"}

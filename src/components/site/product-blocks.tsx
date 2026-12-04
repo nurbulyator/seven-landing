@@ -19,6 +19,11 @@ const card = "rounded-[24px] bg-card shadow-[0_1px_0_var(--line),0_20px_50px_-36
 const plateBg = "bg-[radial-gradient(120%_100%_at_50%_0%,#ffffff_0%,#eef2f2_70%)] dark:bg-[radial-gradient(120%_100%_at_50%_0%,#f4f7f7_0%,#d9e0e0_75%)]";
 const plate = `relative overflow-hidden rounded-[24px] ${plateBg}`;
 
+/** Пустые строки — пункты, которые редактор очистил в CMS: на странице их нет. */
+function filled(items: readonly string[] | undefined): string[] {
+  return (items ?? []).filter((item) => item.trim());
+}
+
 function Picture({ image, sizes, className = "", preload = false }: { image: ProductImage; sizes: string; className?: string; preload?: boolean }) {
   return <Image src={withBasePath(image.src)} alt={image.alt} width={image.width} height={image.height} sizes={sizes} className={className} preload={preload} />;
 }
@@ -60,8 +65,8 @@ export function DocLinks({ docs }: { docs: readonly ProductDoc[] }) {
 export function ContactLines({ items }: { items: readonly ProductContact[] }) {
   return (
     <dl className="grid gap-3">
-      {items.map((item) => (
-        <div key={item.href} className="flex flex-wrap items-baseline gap-x-3">
+      {items.map((item, index) => (
+        <div key={index} className="flex flex-wrap items-baseline gap-x-3">
           <dt className="text-[0.9rem] text-fg/55">{item.label}</dt>
           <dd>
             <a
@@ -69,7 +74,7 @@ export function ContactLines({ items }: { items: readonly ProductContact[] }) {
               {...(item.href.startsWith("http") ? { target: "_blank", rel: "noopener" } : {})}
               className="text-[1.15rem] font-semibold text-accent-ink transition-opacity hover:opacity-80 dark:text-accent"
             >
-              {item.value}
+              {item.text}
             </a>
           </dd>
         </div>
@@ -96,7 +101,7 @@ export function ProductCover({ page, points }: { page: ProductPage; points: read
         </div>
         <div className={`${card} flex flex-col p-7 sm:p-10 lg:col-span-5`}>
           <Eyebrow>Ключевые возможности</Eyebrow>
-          <CheckList items={points} />
+          <CheckList items={filled(points)} />
           {page.docs && page.docs.length > 0 && (
             <div className="mt-auto pt-8">
               <DocLinks docs={page.docs} />
@@ -119,8 +124,8 @@ function Header({ eyebrow, title, lead, children }: { eyebrow?: string; title?: 
 function Paragraphs({ items }: { items: readonly string[] }) {
   return (
     <div className="grid max-w-[46rem] gap-4 text-[1.08rem] leading-relaxed text-fg/78">
-      {items.map((text) => (
-        <p key={text}>{text}</p>
+      {filled(items).map((text, index) => (
+        <p key={index}>{text}</p>
       ))}
     </div>
   );
@@ -152,8 +157,8 @@ function Block({ block }: { block: ProductBlock }) {
       return (
         <Header eyebrow={block.eyebrow} title={block.title} lead={block.lead}>
           <div className={`${card} p-7 sm:p-10`}>
-            <div className={block.items.length > 6 ? "lg:columns-2 lg:gap-10 [&_ul]:mt-0 [&_li]:break-inside-avoid" : "[&_ul]:mt-0"}>
-              <CheckList items={block.items} />
+            <div className={filled(block.points).length > 6 ? "lg:columns-2 lg:gap-10 [&_ul]:mt-0 [&_li]:break-inside-avoid" : "[&_ul]:mt-0"}>
+              <CheckList items={filled(block.points)} />
             </div>
           </div>
         </Header>
@@ -162,12 +167,12 @@ function Block({ block }: { block: ProductBlock }) {
     case "groups":
       return (
         <Header eyebrow={block.eyebrow} title={block.title} lead={block.lead}>
-          <div className={`grid gap-4 md:grid-cols-2 ${block.groups.length % 3 === 0 ? "xl:grid-cols-3" : ""}`}>
-            {block.groups.map((group) => (
-              <article key={group.title} className={`${card} p-7 sm:p-9`}>
-                <h3 className="text-[1.45rem] leading-[1.12] font-semibold tracking-[-0.03em]">{group.title}</h3>
-                {group.lead && <p className="mt-3 leading-snug text-fg/62">{group.lead}</p>}
-                <CheckList items={group.items} />
+          <div className={`grid gap-4 md:grid-cols-2 ${block.lists.length % 3 === 0 ? "xl:grid-cols-3" : ""}`}>
+            {block.lists.map((group, index) => (
+              <article key={index} className={`${card} p-7 sm:p-9`}>
+                {group.title && <h3 className="mb-3 text-[1.45rem] leading-[1.12] font-semibold tracking-[-0.03em]">{group.title}</h3>}
+                {group.lead && <p className="leading-snug text-fg/62">{group.lead}</p>}
+                <CheckList items={filled(group.points)} />
               </article>
             ))}
           </div>
@@ -178,8 +183,8 @@ function Block({ block }: { block: ProductBlock }) {
       return (
         <Header eyebrow={block.eyebrow} title={block.title} lead={block.lead}>
           <div className="grid gap-4">
-            {block.items.map((item, index) => (
-              <article key={item.title} className={`${card} grid overflow-hidden lg:grid-cols-12`}>
+            {block.models.map((item, index) => (
+              <article key={index} className={`${card} grid overflow-hidden lg:grid-cols-12`}>
                 <div className={`${plateBg} relative flex min-h-[16rem] items-center justify-center p-8 sm:p-10 lg:col-span-5 ${index % 2 ? "lg:order-last" : ""}`}>
                   <Picture image={item.image} sizes="(max-width: 1024px) 90vw, 36vw" className="h-auto max-h-[18rem] w-full object-contain" />
                 </div>
@@ -190,9 +195,9 @@ function Block({ block }: { block: ProductBlock }) {
                   </span>
                   <h3 className="mt-3 text-[clamp(1.6rem,2.6vw,2.3rem)] leading-[1.05] font-semibold tracking-[-0.035em]">{item.title}</h3>
                   <div className="mt-5">
-                    <Paragraphs items={item.text} />
+                    <Paragraphs items={item.paragraphs} />
                   </div>
-                  {item.points && <CheckList items={item.points} />}
+                  {item.points && <CheckList items={filled(item.points)} />}
                 </div>
               </article>
             ))}
@@ -205,25 +210,25 @@ function Block({ block }: { block: ProductBlock }) {
         <Header eyebrow={block.eyebrow} title={block.title}>
           <div className={`${card} p-7 sm:p-10`}>
             <dl className="border-t border-line">
-              {block.rows.map((row) => (
-                <div key={row.label} className="grid gap-2 border-b border-line py-5 sm:grid-cols-[minmax(10rem,16rem)_1fr] sm:gap-8">
+              {block.rows.map((row, index) => (
+                <div key={index} className="grid gap-2 border-b border-line py-5 sm:grid-cols-[minmax(10rem,16rem)_1fr] sm:gap-8">
                   <dt className="font-semibold">{row.label}</dt>
                   <dd className="text-fg/78">
                     {row.values && (
                       <ul className="grid gap-1.5">
-                        {row.values.map((value) => (
-                          <li key={value}>{value}</li>
+                        {filled(row.values).map((value, index) => (
+                          <li key={index}>{value}</li>
                         ))}
                       </ul>
                     )}
-                    {row.groups && (
+                    {row.parts && (
                       <div className="grid gap-6 md:grid-cols-2">
-                        {row.groups.map((group) => (
-                          <div key={group.title}>
-                            <p className="mb-2 text-[0.9rem] font-medium text-fg/55">{group.title}</p>
+                        {row.parts.map((group, index) => (
+                          <div key={index}>
+                            {group.title && <p className="mb-2 text-[0.9rem] font-medium text-fg/55">{group.title}</p>}
                             <ul className="grid gap-1.5">
-                              {group.items.map((value) => (
-                                <li key={value}>{value}</li>
+                              {filled(group.values).map((value, index) => (
+                                <li key={index}>{value}</li>
                               ))}
                             </ul>
                           </div>
@@ -242,9 +247,9 @@ function Block({ block }: { block: ProductBlock }) {
       return (
         <Header eyebrow={block.eyebrow} title={block.title}>
           <div className={`grid gap-4 ${block.images.length > 1 ? "md:grid-cols-2" : ""}`}>
-            {block.images.map((image) => (
+            {block.images.map((image, index) => (
               <a
-                key={image.src}
+                key={index}
                 href={withBasePath(image.src)}
                 target="_blank"
                 rel="noopener"
@@ -265,8 +270,8 @@ function Block({ block }: { block: ProductBlock }) {
       return (
         <Header eyebrow={block.eyebrow} title={block.title}>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {block.items.map((item, index) => (
-              <article key={item.title} className="rounded-[24px] bg-bg-2 p-7 sm:p-9">
+            {block.facts.map((item, index) => (
+              <article key={index} className="rounded-[24px] bg-bg-2 p-7 sm:p-9">
                 <span className="text-brand text-[2.2rem] leading-none font-bold tracking-[-0.04em] tabular-nums">{String(index + 1).padStart(2, "0")}</span>
                 <h3 className="mt-6 text-[1.4rem] leading-[1.1] font-semibold tracking-[-0.03em]">{item.title}</h3>
                 <p className="mt-3 leading-relaxed text-fg/70">{item.text}</p>
@@ -278,11 +283,14 @@ function Block({ block }: { block: ProductBlock }) {
   }
 }
 
+/** Разделы описания. `data-cms-block` — по нему предпросмотр в CMS находит раздел, который открыл редактор. */
 export function ProductBlocks({ blocks }: { blocks: readonly ProductBlock[] }) {
   return (
     <>
       {blocks.map((block, index) => (
-        <Block key={index} block={block} />
+        <div key={index} data-cms-block={`blocks.${index}`}>
+          <Block block={block} />
+        </div>
       ))}
     </>
   );

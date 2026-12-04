@@ -2,7 +2,8 @@ import { PageShell, Section } from "@/components/site/page-kit";
 import { catalogSolutions } from "@/site/catalog-content.js";
 import { publishedListing } from "@/site/cms-content";
 import { pageMetadata } from "@/site/lib/page-metadata";
-import { productCover } from "@/site/product-pages";
+import { getLiveProducts } from "@/site/content/live";
+import { productCardImage, productWithPictures } from "@/site/content/products";
 
 import { SolutionsCatalog, type CatalogEntry } from "./solutions-catalog";
 
@@ -17,9 +18,13 @@ export const metadata = pageMetadata({
  * and its link is in the HTML. Only the category filter runs in the browser.
  */
 export default async function SolutionsPage() {
-  const cmsEntries = await publishedListing("solution");
+  const [cmsEntries, products] = await Promise.all([publishedListing("solution"), getLiveProducts()]);
   const entries: CatalogEntry[] = [
-    ...catalogSolutions.map(({ slug, title, category, lead }: CatalogEntry) => ({ slug, title, category, lead, image: productCover(slug) })),
+    // Name, lead and photo of a card as the editor left them in «Продукты и услуги».
+    ...catalogSolutions.map(({ slug, title, category, lead }: CatalogEntry) => {
+      const page = Object.hasOwn(products.pages, slug) ? productWithPictures(slug, products.pages[slug], products.pictures) : undefined;
+      return { slug, title: page?.title || title, category, lead: page?.lead || lead, image: productCardImage(page) };
+    }),
     ...cmsEntries.map((entry) => ({ slug: entry.slug, title: entry.title, category: "Новая разработка", lead: entry.summary })),
   ];
   return (

@@ -88,7 +88,8 @@ test("the Kazakhstan CMS edits its homepage with the section editor", async () =
   assert.match(admin, /<SectionAdminShell embedded section="kz"/);
   // Kept mounted once opened, so a draft survives a look at another section.
   assert.match(admin, /<div className="cms-content__fill" hidden=\{active !== "home"\}>/);
-  assert.match(admin, /className=\{`cms-shell\$\{active === "home" \? " is-fit" : ""\}`\}/);
+  assert.match(admin, /const pageEditors = new Set<SectionId>\(\["home", "products"\]\);/);
+  assert.match(admin, /className=\{`cms-shell\$\{pageEditors\.has\(active\) \? " is-fit" : ""\}`\}/);
   assert.match(await read("src/app/(classic)/admin/cms.css"), /\.cms-shell\.is-fit \{ height: 100dvh; overflow: hidden; \}/);
   assert.match(await read("src/app/(classic)/admin/section-editor.css"), /\.section-editor__page \{[^}]*overflow-y: auto/);
   // Beside the blocks, the page renders the unsaved draft, for editors only —

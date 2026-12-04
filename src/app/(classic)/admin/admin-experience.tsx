@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, Briefcase, Compass, FilePenLine, FilePlus2, House, ImageUp, Images, Inbox, LayoutDashboard, Newspaper, Package, Plus, Settings } from "lucide-react";
+import { BarChart3, Boxes, Briefcase, Compass, FilePenLine, FilePlus2, House, ImageUp, Images, Inbox, LayoutDashboard, Newspaper, Package, Plus, Settings } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AnalyticsView } from "./analytics";
 import { api, errorText } from "./api";
@@ -23,15 +23,21 @@ import { withBasePath } from "../../../site/site-origin";
 
 export type { CmsEntry } from "./types";
 
-type Props = { displayName: string; initialEntries: CmsEntry[]; initialOverview: Overview; homeEditor: HomeEditor; sites: readonly CmsSite[] };
+type Props = { displayName: string; initialEntries: CmsEntry[]; initialOverview: Overview; homeEditor: HomeEditor; productsEditor: HomeEditor; sites: readonly CmsSite[] };
 
 /** The menu item that opens the homepage editor. */
 const HOME = "Главная страница";
+/** The menu item that opens the editor of the catalogue's product and service pages. */
+const PRODUCTS = "Продукты и услуги";
+
+/** Sections that are the section editor, embedded: they fill the window and stay mounted. */
+const pageEditors = new Set<SectionId>(["home", "products"]);
 
 /** The sections of the panel, in the order of the menu. */
 const menu: readonly { id: SectionId; label: string; icon: typeof LayoutDashboard; description: string }[] = [
   { id: "overview", label: "Обзор", icon: LayoutDashboard, description: "Управление сайтом" },
   { id: "home", label: HOME, icon: House, description: "Тексты и картинки главной 7hills.kz" },
+  { id: "products", label: PRODUCTS, icon: Boxes, description: "Страницы каталога: тексты, фото, документы и контакты" },
   { id: "direction", label: "Направления", icon: Compass, description: "Каталог направлений на сайте" },
   { id: "solution", label: "Решения", icon: Package, description: "Каталог решений на сайте" },
   { id: "insight", label: "Инсайты", icon: Newspaper, description: "Новости и статьи" },
@@ -78,7 +84,7 @@ export function AdminExperience(props: Props) {
   return <CmsProviders><Admin {...props} /></CmsProviders>;
 }
 
-function Admin({ displayName, initialEntries, initialOverview, homeEditor, sites }: Props) {
+function Admin({ displayName, initialEntries, initialOverview, homeEditor, productsEditor, sites }: Props) {
   useCmsThemeScope();
   const toast = useToast();
   const confirm = useConfirm();
@@ -108,6 +114,8 @@ function Admin({ displayName, initialEntries, initialOverview, homeEditor, sites
   // look at the requests or the media library in between.
   const [homeOpened, setHomeOpened] = useState(false);
   const [homeUnsaved, setHomeUnsaved] = useState(0);
+  const [productsOpened, setProductsOpened] = useState(false);
+  const [productsUnsaved, setProductsUnsaved] = useState(0);
   const [editor, setEditor] = useState<{ entry: CmsEntry | null; collection: string; locked: boolean } | null>(null);
 
   /* --- loading -------------------------------------------------------- */
@@ -204,6 +212,7 @@ function Admin({ displayName, initialEntries, initialOverview, homeEditor, sites
   }, [go]);
   // The homepage editor stays mounted once opened, however it was reached.
   if (active === "home" && !homeOpened) setHomeOpened(true);
+  if (active === "products" && !productsOpened) setProductsOpened(true);
 
   // Ctrl/⌘ K opens the search from anywhere in the panel.
   useEffect(() => {
@@ -312,14 +321,15 @@ function Admin({ displayName, initialEntries, initialOverview, homeEditor, sites
     { id: "requests", title: "Новые заявки", hint: "ждут ответа", icon: Inbox, count: openRequests, tone: "accent", onSelect: () => go("requests", { filter: "new" }) },
     { id: "drafts", title: "Черновики", hint: "не опубликованы, посетители их не видят", icon: FilePenLine, count: draftCount, tone: "warning", onSelect: openDrafts },
     { id: "home", title: "Несохранённые правки", hint: "главная страница", icon: House, count: homeUnsaved, tone: "warning", onSelect: () => go("home") },
+    { id: "products", title: "Несохранённые правки", hint: "продукты и услуги", icon: Boxes, count: productsUnsaved, tone: "warning", onSelect: () => go("products") },
   ];
 
   const navItems: NavItem[] = menu.map((item) => ({
     id: item.id,
     label: item.label,
     icon: item.icon,
-    badge: item.id === "requests" ? openRequests || undefined : item.id === "home" ? homeUnsaved || undefined : undefined,
-    badgeTone: item.id === "home" ? "warning" : "accent",
+    badge: item.id === "requests" ? openRequests || undefined : item.id === "home" ? homeUnsaved || undefined : item.id === "products" ? productsUnsaved || undefined : undefined,
+    badgeTone: pageEditors.has(item.id) ? "warning" : "accent",
   }));
   const current = menu.find((item) => item.id === active) ?? menu[0];
   const collectionEntries = useMemo(() => (isMaterialCollection(active) ? entries.filter((entry) => entry.collection === active) : []), [active, entries]);
@@ -372,8 +382,8 @@ function Admin({ displayName, initialEntries, initialOverview, homeEditor, sites
   };
 
   return (
-    // The homepage editor fills the window and scrolls inside; see `.cms-shell.is-fit`.
-    <main className={`cms-shell${active === "home" ? " is-fit" : ""}`}>
+    // The page editors fill the window and scroll inside; see `.cms-shell.is-fit`.
+    <main className={`cms-shell${pageEditors.has(active) ? " is-fit" : ""}`}>
       <div className="cms-layout">
         <Sidebar
           items={navItems}
@@ -394,8 +404,9 @@ function Admin({ displayName, initialEntries, initialOverview, homeEditor, sites
             action={primaryAction}
           />
           <div className="cms-content">
-            {active !== "home" && renderWorkspace()}
+            {!pageEditors.has(active) && renderWorkspace()}
             {homeOpened && <div className="cms-content__fill" hidden={active !== "home"}><SectionAdminShell embedded section="kz" site={homeEditor.site} pages={homeEditor.pages} locales={homeEditor.locales} previewSrc="/admin/preview" onUnsavedChange={setHomeUnsaved} /></div>}
+            {productsOpened && <div className="cms-content__fill" hidden={active !== "products"}><SectionAdminShell embedded section="products" site={productsEditor.site} pages={productsEditor.pages} locales={productsEditor.locales} previewSrc="/admin/preview/products?page={page}" onUnsavedChange={setProductsUnsaved} /></div>}
           </div>
         </div>
       </div>

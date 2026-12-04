@@ -3,6 +3,7 @@ import { withOffers } from "../../app/(classic)/ae/content/catalogue";
 import { czHref, getContent as czContent, locales as czLocales, productVisual } from "../../app/(classic)/cz/content";
 import { withCatalogue } from "../../app/(classic)/cz/content/catalogue";
 import { homeContent, homePictureIds } from "../content/home";
+import { productPictureSpots, productsContent } from "../content/products";
 import { visuals } from "../site-content";
 import { sectionOrigins } from "../site-origin";
 import { readCatalogue } from "./catalogue";
@@ -119,6 +120,27 @@ const kzPictures: readonly SectionPicture[] = directionPhotos.map((name, index) 
 }));
 
 /**
+ * The product and service pages of the catalogue, one editor page each, in the
+ * catalogue's order. Each page is one branch of the dictionary in `products.ts`.
+ */
+const productsPages: readonly SectionPage[] = Object.entries(productsContent.pages).map(([slug, page]) => ({
+  id: slug,
+  label: page.title,
+  prefixes: [`pages.${slug}`],
+  href: () => `/solutions/${slug}`,
+}));
+
+/** Every photograph, logo and screenshot of those pages. */
+const productsPictures: readonly SectionPicture[] = productPictureSpots().map((spot) => ({
+  id: spot.id,
+  page: spot.slug,
+  block: spot.block,
+  group: spot.group,
+  label: spot.label,
+  fallback: spot.image.src,
+}));
+
+/**
  * In the order a visitor meets them: the homepage, the pages of the menu in
  * the menu's order, the request page its buttons lead to, and last the texts
  * every page shares.
@@ -170,8 +192,9 @@ const czPages: readonly SectionPage[] = [
 /**
  * The country sections the CMS can edit.
  *
- * Of the Kazakhstan site only the homepage is here: its other pages are the CMS
- * collections, or copy that was never built around a dictionary.
+ * Of the Kazakhstan site the homepage and the product and service pages are
+ * here: its other pages are the CMS collections, or copy that was never built
+ * around a dictionary.
  */
 export const sectionRegistry = {
   kz: {
@@ -191,6 +214,26 @@ export const sectionRegistry = {
     /** No list to add to: the cards on this page are shared with other pages. */
     collection: null,
     /** The menu and the footer of every page read this dictionary too, so the whole site is regenerated. */
+    revalidate: "/",
+    revalidateType: "layout",
+  },
+  products: {
+    label: "Продукты и услуги",
+    admin: {
+      brand: "Seven Hills of Kazakhstan",
+      legalName: "Seven Hills of Kazakhstan",
+      place: "Астана, Казахстан",
+      domain: "7hills.kz",
+      home: "/solutions",
+    },
+    locales: ["ru"] as readonly string[],
+    pages: productsPages,
+    pictures: productsPictures,
+    shipped: () => productsContent,
+    defaults: async () => productsContent,
+    /** The catalogue's cards and pages are code; the editor changes their words and pictures. */
+    collection: null,
+    /** The catalogue, the product pages and the related cards of the direction pages all read it. */
     revalidate: "/",
     revalidateType: "layout",
   },

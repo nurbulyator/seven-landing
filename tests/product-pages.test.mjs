@@ -15,7 +15,7 @@ function imagesOf(page) {
   const images = page.cover ? [page.cover] : [];
   for (const block of page.blocks) {
     if (block.type === "text" && block.image) images.push(block.image);
-    if (block.type === "lines") images.push(...block.items.map((item) => item.image));
+    if (block.type === "lines") images.push(...block.models.map((item) => item.image));
     if (block.type === "specs" && block.image) images.push(block.image);
     if (block.type === "gallery") images.push(...block.images);
   }
@@ -32,7 +32,7 @@ test("every product and service of the old sevenhills.kz has a full page in the 
 });
 
 test("the computers page keeps every product line, the SH300 pages their specs, servers their models", () => {
-  const lines = (slug) => productPages[slug].blocks.filter((block) => block.type === "lines").flatMap((block) => block.items.map((item) => item.title));
+  const lines = (slug) => productPages[slug].blocks.filter((block) => block.type === "lines").flatMap((block) => block.models.map((item) => item.title));
   assert.deepEqual(lines("computers-accessories"), [
     "SEVEN HILLS серии SH50",
     "Моноблоки SEVEN HILLS серии SH50",

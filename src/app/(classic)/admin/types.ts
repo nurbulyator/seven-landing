@@ -52,7 +52,7 @@ export type HomeEditor = { site: SectionBrand; locales: readonly string[]; pages
 
 /* --- sections of the panel ---------------------------------------- */
 
-export type SectionId = "overview" | "home" | "direction" | "solution" | "insight" | "career" | "requests" | "media" | "analytics" | "settings";
+export type SectionId = "overview" | "home" | "products" | "direction" | "solution" | "insight" | "career" | "requests" | "media" | "analytics" | "settings";
 export type MaterialCollection = "direction" | "solution" | "insight" | "career";
 
 export const materialCollections: readonly MaterialCollection[] = ["direction", "solution", "insight", "career"];

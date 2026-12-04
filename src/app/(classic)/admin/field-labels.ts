@@ -49,6 +49,10 @@ const branchLabels: Record<string, string> = {
   nextStep: "Следующий шаг",
   block: "Текстовый блок",
   helpful: "Что полезно указать",
+  // A product or service page of the catalogue (section «Продукты и услуги»).
+  cover: "Картинка первого экрана",
+  docs: "Документы для скачивания",
+  contacts: "Контакты в «Следующем шаге»",
   // The main block of an inner page: its eyebrow, heading and lead.
   "pages.aboutUs": "Заголовок и подводка страницы",
   "pages.products": "Заголовок и подводка страницы",
@@ -111,6 +115,7 @@ const fieldLabels: Record<string, string> = {
   helpfulTitle: "Заголовок «что полезно указать»",
   href: "Ссылка",
   id: "Номер карточки",
+  image: "Картинка",
   intro: "Вводный текст",
   keyFeatures: "Возможность",
   kicker: "Над заголовком",
@@ -123,6 +128,7 @@ const fieldLabels: Record<string, string> = {
   listTitle: "Заголовок списка",
   messageLabel: "Подпись поля «Сообщение»",
   messagePlaceholder: "Подсказка в поле «Сообщение»",
+  meta: "Формат и размер файла",
   metric: "Пояснение к числу",
   name: "Название",
   nameLabel: "Подпись поля «Имя»",
@@ -132,6 +138,9 @@ const fieldLabels: Record<string, string> = {
   note: "Текст врезки",
   overview: "Описание",
   panel: "Врезка",
+  paragraphs: "Текст",
+  parts: "Колонка",
+  points: "Пункт",
   question: "Вопрос",
   questionsTitle: "Заголовок списка вопросов",
   result: "Крупная подпись",
@@ -150,6 +159,7 @@ const fieldLabels: Record<string, string> = {
   title: "Заголовок",
   useCases: "Сценарий применения",
   value: "Число",
+  values: "Значение",
   vendors: "Врезка «вендоров в портфеле»",
   wordmark: "Бегущая строка",
   yearText: "Текст под числом",
@@ -203,7 +213,7 @@ const tupleLabels: Record<string, readonly string[]> = {
 /** Two-part headings: the first half is plain, the second one is the accent. */
 const twoPartHeadings = new Set(["title", "successTitle", "lines"]);
 /** Arrays of paragraphs, and arrays of display lines. */
-const paragraphKeys = new Set(["text", "answer"]);
+const paragraphKeys = new Set(["text", "answer", "paragraphs"]);
 const lineKeys = new Set(["kicker", "statement", "footerTagline", "lead", "heading", "tagline"]);
 
 export function keyLabel(key: string, caption: boolean) {
@@ -251,6 +261,8 @@ export function fieldLabel(field: LabelledField) {
 
 export function branchLabel(prefix: string) {
   const last = prefix.split(".").at(-1) ?? prefix;
+  // The heading block of a product page, `pages.<slug>`: its name, lead and key points.
+  if (!branchLabels[prefix] && /^pages\.[^.]+$/.test(prefix)) return "Заголовок, подводка и ключевые возможности";
   return branchLabels[prefix] ?? branchLabels[last] ?? last;
 }
 
@@ -259,14 +271,20 @@ const itemNouns: Record<string, string> = {
   benefits: "Преимущество",
   blocks: "Раздел",
   cards: "Направление",
+  channels: "Контакт",
+  docs: "Документ",
   facts: "Факт",
+  images: "Снимок экрана",
   items: "Вопрос",
   legal: "Документ",
+  lists: "Список",
   metrics: "Цифра",
+  models: "Модель",
   nav: "Пункт меню",
   offers: "Карточка",
   pillars: "Принцип",
   products: "Продукт",
+  rows: "Строка",
   sites: "Страна",
   stages: "Этап",
   stories: "Кейс",

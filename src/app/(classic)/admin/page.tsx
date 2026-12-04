@@ -35,9 +35,11 @@ export default async function AdminPage() {
   } catch {
     return <CmsNotice><h1>CMS готова,<br /><em>но база недоступна.</em></h1><p>Проверьте DATABASE_URL и доступность PostgreSQL. Сайт остаётся доступным посетителям.</p></CmsNotice>;
   }
-  // The homepage is edited with the section editor the UAE and Czech sites use.
-  const home = sectionRegistry.kz;
-  const homeEditor = { site: home.admin, locales: home.locales, pages: home.pages.map((page) => ({ id: page.id, label: page.label, href: page.href(home.locales[0]) })) };
-  const sites: CmsSite[] = Object.entries(sectionRegistry).map(([id, entry]) => ({ id, label: entry.label, domain: entry.admin.domain, locales: entry.locales, adminHref: adminPaths[id] ?? "/admin", home: entry.admin.home }));
-  return <AdminExperience displayName={access.displayName} initialEntries={initial.entries} initialOverview={initial.overview} homeEditor={homeEditor} sites={sites} />;
+  // The homepage and the product pages are edited with the section editor the UAE and Czech sites use.
+  const editorOf = (entry: (typeof sectionRegistry)["kz" | "products"]) => ({ site: entry.admin, locales: entry.locales, pages: entry.pages.map((page) => ({ id: page.id, label: page.label, href: page.href(entry.locales[0]) })) });
+  const homeEditor = editorOf(sectionRegistry.kz);
+  const productsEditor = editorOf(sectionRegistry.products);
+  // Sites, not sections: the product pages belong to 7hills.kz.
+  const sites: CmsSite[] = Object.entries(sectionRegistry).filter(([id]) => id !== "products").map(([id, entry]) => ({ id, label: entry.label, domain: entry.admin.domain, locales: entry.locales, adminHref: adminPaths[id] ?? "/admin", home: entry.admin.home }));
+  return <AdminExperience displayName={access.displayName} initialEntries={initial.entries} initialOverview={initial.overview} homeEditor={homeEditor} productsEditor={productsEditor} sites={sites} />;
 }

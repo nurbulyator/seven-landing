@@ -19,8 +19,10 @@ export type Leaf = { path: string; value: string };
  * Paths whose last segment is one of these are structural, not copy. A link's
  * address is structure too: it ends up in an `href`, and a typo in the CMS would
  * break it on every page, so it stays in the code with the page it points to.
+ * The same goes for the file of a picture (`src`) and for the kind of a block
+ * or a cover (`type`, `kind`): the renderer switches on them.
  */
-const frozenSegments = new Set(["slug", "image", "href"]);
+const frozenSegments = new Set(["slug", "image", "href", "src", "type", "kind"]);
 
 /** A slug is only usable as a path segment if it cannot be read as a position. */
 function slugOf(item: unknown): string | undefined {

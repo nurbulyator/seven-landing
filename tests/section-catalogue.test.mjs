@@ -175,7 +175,7 @@ test("a card carries a picture, and only one we serve ourselves", async () => {
 
   // And it is structure, so it must never appear among the editable texts.
   const paths = await read("src/site/sections/paths.ts");
-  assert.match(paths, /frozenSegments = new Set\(\["slug", "image", "href"\]\)/);
+  assert.match(paths, /frozenSegments = new Set\(\["slug", "image", "href", "src", "type", "kind"\]\)/);
   const withImage = collectLeaves({ products: [{ slug: "altair", name: "ALTAIR", image: "/api/media/7" }] }).map((leaf) => leaf.path);
   assert.deepEqual(withImage, ["products.altair.name"]);
 });
