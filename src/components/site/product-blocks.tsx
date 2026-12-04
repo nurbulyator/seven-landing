@@ -70,7 +70,7 @@ export function ContactLines({ items }: { items: readonly ProductContact[] }) {
           <dt className="text-[0.9rem] text-fg/55">{item.label}</dt>
           <dd>
             <a
-              href={item.href}
+              href={withBasePath(item.href)}
               {...(item.href.startsWith("http") ? { target: "_blank", rel: "noopener" } : {})}
               className="text-[1.15rem] font-semibold text-accent-ink transition-opacity hover:opacity-80 dark:text-accent"
             >

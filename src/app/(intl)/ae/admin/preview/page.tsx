@@ -7,8 +7,6 @@ import { locales, type Locale } from "../../content";
 import { getLiveContent } from "../../content/live";
 import { aeViews } from "../../views";
 import { AePreview } from "./ae-preview";
-import "../../../../../site/components/section/section.css";
-import "../../ae.css";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Предпросмотр 7hills.ae", robots: { index: false, follow: false } };

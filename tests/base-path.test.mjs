@@ -57,6 +57,8 @@ test("addresses Next does not prefix by itself go through withBasePath", async (
   for (const file of ["src/site/components/theme.tsx", "src/site/components/visual-art.tsx", "src/site/components/rich-art.tsx", "src/app/(classic)/admin/media.tsx"]) {
     assert.doesNotMatch(await read(file), /<(Image|img)\b[^>]*\bsrc=(\{(?!withBasePath\()|"\/)/, `${file} has an image source without the base path`);
   }
+  // Plain <a> links: the team sites from «Три страны» opened outside /site on the stand.
+  assert.match(await read("src/components/v7/WorldV7.tsx"), /href=\{withBasePath\(site\.href\)\}/);
   // Fonts and the session cookie.
   assert.match(await read("src/app/(classic)/layout.tsx"), /preload\(fontUrl\(face\)/);
   assert.match(await read("src/site/lib/auth.ts"), /path: basePath \|\| "\/"/);

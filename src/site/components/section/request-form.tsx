@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
 import { FormEvent, useState } from "react";
-import type { ContactStrings } from "./chrome";
+import { RequestFields, type ContactStrings } from "./chrome";
+import { buttonClass, Dot, Eyebrow, headingEm } from "./ui";
 import { withBasePath } from "../../site-origin";
 
 /**
@@ -36,22 +36,20 @@ export function SectionRequestForm({ strings, consent, submit, sending, source, 
 
   if (sent) {
     return (
-      <div className="request-success">
-        <p className="eyebrow">{strings.successEyebrow}</p>
-        <h2>{strings.successTitle[0]}<br /><em>{strings.successTitle[1]}</em></h2>
-        <p>{strings.successText}</p>
+      <div role="status">
+        <Eyebrow>{strings.successEyebrow}</Eyebrow>
+        <h2 className={`mt-4 text-[clamp(1.9rem,3.4vw,3rem)] leading-[1.02] font-semibold tracking-[-0.04em] ${headingEm}`}>{strings.successTitle[0]}<br /><em>{strings.successTitle[1]}</em></h2>
+        <p className="mt-4 text-fg/70">{strings.successText}</p>
       </div>
     );
   }
 
   return (
-    <form className="request-form" onSubmit={send}>
-      <label><span>{strings.nameLabel}</span><input required name="name" placeholder={strings.namePlaceholder} /></label>
-      <label><span>{strings.contactLabel}</span><input required name="contact" placeholder={strings.contactPlaceholder} /></label>
-      <label><span>{strings.messageLabel}</span><textarea required name="task" maxLength={maxLength} placeholder={strings.messagePlaceholder} /></label>
-      <p>{consent}</p>
-      <button className="btn btn--lime" type="submit" disabled={submitting}>{submitting ? sending : <>{submit} <span><ArrowUpRight size={16} strokeWidth={2} /></span></>}</button>
-      {error && <p className="form-error" role="alert">{error}</p>}
+    <form className="grid gap-4" onSubmit={send}>
+      <RequestFields strings={strings} maxLength={maxLength} />
+      <p className="text-[0.85rem] leading-snug text-muted [&_a]:underline">{consent}</p>
+      <button className={buttonClass} type="submit" disabled={submitting}>{submitting ? sending : <>{submit}<Dot /></>}</button>
+      {error && <p className="text-[0.95rem] text-red-600 dark:text-red-400" role="alert">{error}</p>}
     </form>
   );
 }

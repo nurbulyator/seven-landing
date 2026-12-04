@@ -64,7 +64,7 @@ export function PageShell({
       <SiteHeader />
       <main id="top">
         <section className="px-2.5 pt-[4.25rem] sm:px-4">
-          <div className="relative isolate overflow-hidden rounded-[2rem] bg-[radial-gradient(120%_90%_at_70%_30%,#ffffff_0%,#edf1f1_65%)] dark:bg-[radial-gradient(120%_90%_at_70%_30%,#13201f_0%,#070c0e_60%)]">
+          <div className="relative isolate overflow-hidden rounded-[2rem] bg-(image:--canvas)">
             {/* знак «7» контуром справа и бирюзовое свечение — фирменная деталь первого экрана */}
             <svg
               viewBox="0 0 203.3 285.92"

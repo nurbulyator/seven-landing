@@ -1104,7 +1104,7 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
   return (
     <div
       ref={rootRef}
-      className="absolute inset-0 bg-[radial-gradient(120%_90%_at_70%_40%,#ffffff_0%,#edf1f1_65%)] text-fg dark:bg-[#030506] dark:bg-none"
+      className="absolute inset-0 bg-(image:--globe-bg) text-fg"
     >
       {dark && (starfield ?? <StarField />)}
       {backdrop}
@@ -1112,7 +1112,7 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
       {/* подложка под надписями первого экрана (они внизу слева) */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,rgba(237,241,241,0.92)_0%,rgba(237,241,241,0.55)_38%,transparent_62%)] lg:bg-[linear-gradient(20deg,rgba(237,241,241,0.92)_0%,rgba(237,241,241,0.5)_35%,transparent_58%)] dark:bg-[linear-gradient(0deg,rgba(3,5,6,0.9)_0%,rgba(3,5,6,0.55)_38%,transparent_62%)] dark:lg:bg-[linear-gradient(20deg,rgba(3,5,6,0.9)_0%,rgba(3,5,6,0.5)_35%,transparent_58%)]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,rgb(var(--veil)/0.92)_0%,rgb(var(--veil)/0.55)_38%,transparent_62%)] lg:bg-[linear-gradient(20deg,rgb(var(--veil)/0.92)_0%,rgb(var(--veil)/0.5)_35%,transparent_58%)]"
       />
 
       {/* логотип над Казахстаном: место задаёт layout, проявляет волна (маска-круг из Астаны) */}
@@ -1122,7 +1122,7 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
         aria-hidden
         // в светлой теме — мягкое свечение цвета фона по контуру букв: точки глобуса не лезут в надпись
         style={{
-          ...(dark ? {} : { filter: "drop-shadow(0 0 5px #f7f9f9) drop-shadow(0 0 12px #f7f9f9) drop-shadow(0 0 22px #f7f9f9)" }),
+          ...(dark ? {} : { filter: "drop-shadow(0 0 5px var(--halo)) drop-shadow(0 0 12px var(--halo)) drop-shadow(0 0 22px var(--halo))" }),
           // на старте буквы ниже рамки svg — их прячет черта, а не рамка
           overflow: "visible",
         }}

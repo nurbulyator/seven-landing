@@ -63,7 +63,7 @@ test("the catalogue layout hides, reorders and adds entries", () => {
 test("a product created in the CMS arrives as empty fields to fill", async () => {
   // `seedProduct` itself pulls in the Czech dictionary, so its shape is read
   // from the source; what it produces is exercised through `arrange` above.
-  const source = await read("src/app/(classic)/cz/content/catalogue.ts");
+  const source = await read("src/app/(intl)/cz/content/catalogue.ts");
   assert.match(source, /keyFeatures: lines\(entry\.lines\.keyFeatures \?\? 3\)/);
   assert.match(source, /useCases: lines\(entry\.lines\.useCases \?\? 3\)/);
   assert.match(source, /name: entry\.name/);
@@ -89,12 +89,12 @@ test("saving in the editor does not take the section off the air", async () => {
   // The editor revalidates when it saves. A section whose parameters are frozen
   // has nothing to re-render with afterwards and answers 404 until the next
   // build, so neither country section may freeze them.
-  for (const file of ["src/app/(classic)/cz/[lang]/layout.tsx", "src/app/(classic)/ae/[lang]/layout.tsx"]) {
+  for (const file of ["src/app/(intl)/cz/[lang]/layout.tsx", "src/app/(intl)/ae/[lang]/layout.tsx"]) {
     const source = await read(file);
     assert.match(source, /export const dynamicParams = true/, `${file} must render on demand`);
     assert.match(source, /notFound\(\)/, `${file} still has to reject unknown languages`);
   }
-  const product = await read("src/app/(classic)/cz/[lang]/products/[slug]/page.tsx");
+  const product = await read("src/app/(intl)/cz/[lang]/products/[slug]/page.tsx");
   assert.match(product, /export const dynamicParams = true/);
 });
 
@@ -195,8 +195,9 @@ test("the panel uploads pictures and the site shows them", async () => {
   const route = await read("src/app/api/admin/sections/catalogue/route.ts");
   assert.match(route, /isMediaUrl\(url\)/, "an arbitrary address must not reach an src");
 
-  const home = await read("src/app/(classic)/cz/components/experience.tsx");
-  assert.match(home, /product\.image \?\? plate\(visual\)/);
+  // The card shows the editor's picture, otherwise the site's own photograph.
+  assert.match(await read("src/app/(intl)/cz/components/product-card.tsx"), /<Photo visual=\{productVisual\(index\)\} src=\{product\.image\}/);
+  assert.match(await read("src/site/components/section/ui.tsx"), /const file = src \?\? visual\?\.src;/);
 });
 
 test("the add tile fills the rest of the last row", async () => {
@@ -267,9 +268,9 @@ test("a field keeps its shape in every language", async () => {
 });
 
 test("the UAE products grid is editable too", async () => {
-  const { en } = await import("../src/app/(classic)/ae/content/en.ts");
-  const { ru } = await import("../src/app/(classic)/ae/content/ru.ts");
-  const { ar } = await import("../src/app/(classic)/ae/content/ar.ts");
+  const { en } = await import("../src/app/(intl)/ae/content/en.ts");
+  const { ru } = await import("../src/app/(intl)/ae/content/ru.ts");
+  const { ar } = await import("../src/app/(intl)/ae/content/ar.ts");
 
   // The cards are identified by slug, and that identity is language-neutral:
   // a card exists in English, Russian and Arabic at once or in none of them.
@@ -286,11 +287,11 @@ test("the UAE products grid is editable too", async () => {
   assert.match(registry, /page: "home",\s*\n\s*prefix: "products\.offers"/);
   assert.match(registry, /withOffers\(aeContent/);
 
-  const live = await read("src/app/(classic)/ae/content/live.ts");
+  const live = await read("src/app/(intl)/ae/content/live.ts");
   assert.match(live, /readCatalogue\("ae"\)/, "the section has to read its own layout row");
 
   // Four cards on a grid whose library holds three photographs.
-  const index = await read("src/app/(classic)/ae/content/index.ts");
+  const index = await read("src/app/(intl)/ae/content/index.ts");
   assert.match(index, /offerVisuals\[index % offerVisuals\.length\]/);
 });
 
@@ -307,7 +308,7 @@ test("an unknown language is a 404, not a crash", async () => {
   // The `[lang]` segments render on demand, so an address like /cz/xx reaches
   // the page. The layout calls notFound(), but the page renders beside it and
   // would throw on a missing dictionary first — Next answers that with a 500.
-  for (const file of ["src/app/(classic)/cz/content/live.ts", "src/app/(classic)/ae/content/live.ts"]) {
+  for (const file of ["src/app/(intl)/cz/content/live.ts", "src/app/(intl)/ae/content/live.ts"]) {
     const source = await read(file);
     assert.match(source, /import \{ notFound \} from "next\/navigation"/, `${file} must be able to answer 404`);
     assert.match(source, /if \(!\(locales as readonly string\[\]\)\.includes\(locale\)\) notFound\(\)/, `${file} must reject a language it does not publish`);
@@ -316,7 +317,7 @@ test("an unknown language is a 404, not a crash", async () => {
 });
 
 test("a page is edited block by block, as the Kazakhstan CMS edits materials", async () => {
-  const { ru } = await import("../src/app/(classic)/ae/content/ru.ts");
+  const { ru } = await import("../src/app/(intl)/ae/content/ru.ts");
   const place = (path, prefix, catalogue) => placeOf(ru, path, prefix, catalogue);
 
   // A part of the homepage is one block; its entries are groups inside it, not
@@ -358,8 +359,8 @@ test("a page is edited block by block, as the Kazakhstan CMS edits materials", a
 test("the texts every page shares are laid out by place, as the Kazakhstan homepage is", async () => {
   const { arrangedPlace, aeCommonBlocks, czCommonBlocks } = await import("../src/site/sections/page-blocks.ts");
   const sections = [
-    { blocks: aeCommonBlocks, branches: ["meta", "site", "nav", "ui", "legal", "footerTagline", "contact"], dictionaries: ["en", "ru", "ar"].map((code) => `../src/app/(classic)/ae/content/${code}.ts`) },
-    { blocks: czCommonBlocks, branches: ["meta", "company", "nav", "ui", "footerTagline", "contact"], dictionaries: ["cs", "ru", "en"].map((code) => `../src/app/(classic)/cz/content/${code}.ts`) },
+    { blocks: aeCommonBlocks, branches: ["meta", "site", "nav", "ui", "legal", "footerTagline", "contact"], dictionaries: ["en", "ru", "ar"].map((code) => `../src/app/(intl)/ae/content/${code}.ts`) },
+    { blocks: czCommonBlocks, branches: ["meta", "company", "nav", "ui", "footerTagline", "contact"], dictionaries: ["cs", "ru", "en"].map((code) => `../src/app/(intl)/cz/content/${code}.ts`) },
   ];
   for (const { blocks, branches, dictionaries } of sections) {
     // From the top of the page to the bottom, then what no visitor sees on it.
@@ -426,17 +427,17 @@ test("a block that shows a picture takes one from the panel", async () => {
   assert.match(editor, /picturesOf\(block\.key, ""\)/);
 
   // The pages show the editor's picture where there is one.
-  const ae = await read("src/app/(classic)/ae/site-experience.tsx");
+  const ae = await read("src/app/(intl)/ae/site-experience.tsx");
   for (const usage of [/picture=\{pictures\.hero\}/, /src=\{pictures\["approach-panel"\]\}/, /src=\{pictures\.company\}/, /src=\{pictures\[aePlatformPicture\(activeTake\)\]\}/]) assert.match(ae, usage);
-  const cz = await read("src/app/(classic)/cz/components/experience.tsx");
+  const cz = await read("src/app/(intl)/cz/components/experience.tsx");
   for (const usage of [/picture=\{pictures\.hero\}/, /src=\{pictures\.about\}/]) assert.match(cz, usage);
-  for (const file of ["src/app/(classic)/ae/content/live.ts", "src/app/(classic)/cz/content/live.ts"]) {
+  for (const file of ["src/app/(intl)/ae/content/live.ts", "src/app/(intl)/cz/content/live.ts"]) {
     assert.match(await read(file), /pictures: catalogue\.pictures/);
   }
 });
 
 test("a link's address is not editable copy", async () => {
-  const { en } = await import("../src/app/(classic)/ae/content/en.ts");
+  const { en } = await import("../src/app/(intl)/ae/content/en.ts");
   const paths = collectLeaves(en).map((leaf) => leaf.path);
   assert.ok(paths.some((path) => path.startsWith("legal.0.label")), "the link's label stays editable");
   assert.ok(!paths.some((path) => path.endsWith(".href")), "an href must not be offered as text");

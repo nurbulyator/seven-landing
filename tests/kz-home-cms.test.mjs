@@ -115,19 +115,19 @@ test("the UAE and Czech editors preview their pages too", async () => {
   // One markup per page: the site and the preview render the same view.
   for (const [section, pages] of [["ae", ["about-us", "products", "platforms", "services", "our-partners", "faq", "request"]], ["cz", ["about", "products", "contact"]]]) {
     for (const page of pages) {
-      const source = await read(`src/app/(classic)/${section}/[lang]/${page}/page.tsx`);
+      const source = await read(`src/app/(intl)/${section}/[lang]/${page}/page.tsx`);
       assert.match(source, new RegExp(`from "\\.\\./\\.\\./views"`), `${section}/${page} renders its own copy of the markup`);
       assert.match(source, /content=\{(await getLiveContent\(lang\)|content)\}/);
     }
-    const route = await read(`src/app/(classic)/${section}/admin/preview/page.tsx`);
+    const route = await read(`src/app/(intl)/${section}/admin/preview/page.tsx`);
     assert.match(route, /if \(!access\.allowed\) notFound\(\);/, `${section} preview must be for editors only`);
     assert.match(route, /Object\.hasOwn\(\w+Views, page\)/, `${section} preview must only render a page it knows`);
-    assert.match(await read(`src/app/(classic)/${section}/admin/preview/${section}-preview.tsx`), /usePreviewDraft\(initial, render, sectionChromeSelectors\)/);
+    assert.match(await read(`src/app/(intl)/${section}/admin/preview/${section}-preview.tsx`), /usePreviewDraft\(initial, render, sectionChromeSelectors\)/);
   }
-  assert.match(await read("src/app/(classic)/cz/[lang]/products/[slug]/page.tsx"), /<CzProduct locale=\{lang\} content=\{content\} product=\{product\} \/>/);
+  assert.match(await read("src/app/(intl)/cz/[lang]/products/[slug]/page.tsx"), /<CzProduct locale=\{lang\} content=\{content\} product=\{product\} \/>/);
   // Every page of the registry has a view to preview it with.
   const registry = await read("src/site/sections/registry.ts");
-  for (const [section, views] of [["ae", "src/app/(classic)/ae/views.tsx"], ["cz", "src/app/(classic)/cz/views.tsx"]]) {
+  for (const [section, views] of [["ae", "src/app/(intl)/ae/views.tsx"], ["cz", "src/app/(intl)/cz/views.tsx"]]) {
     const block = registry.match(new RegExp(`const ${section}Pages[\\s\\S]*?\\n\\];`))?.[0] ?? "";
     const ids = [...block.matchAll(/id: "([^"]+)"/g)].map((match) => match[1]);
     assert.ok(ids.length > 3, `${section} pages found`);
