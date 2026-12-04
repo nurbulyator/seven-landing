@@ -1,46 +1,68 @@
 # seven-landing
 
-Новый сайт Seven Hills of Kazakhstan. Первый этап — главная страница (лендинг).
+Сайт Seven Hills of Kazakhstan (7hills.kz), а также сайты 7Hills Trading (7hills.ae) и 7Hills Prague (7hills.cz) с общей CMS.
 
-Стек: Next.js (App Router), TypeScript strict, Tailwind CSS 4. Знак «7» на первом экране отрендерен в Blender (Cycles) покадрово и проигрывается прокруткой.
+- Главная и внутренние страницы Казахстана — дизайн и анимации лендинга: глобус первого экрана, сквозная 3D-лента, промо-ролик, галерея направлений.
+- CMS, база, заявки, медиа, сайты ОАЭ и Чехии — из проекта seven-hills-kz-site (ветка `main`).
+
+Стек: Next.js 16 (App Router, Turbopack), React 19, TypeScript strict, Tailwind CSS 4, three.js, PostgreSQL 17 (Drizzle для миграций), S3-совместимое хранилище (MinIO) для картинок CMS. Node 22 (`.nvmrc`).
 
 ## Запуск
 
 ```bash
+nvm use                       # Node 22
+cp .env.example .env.local    # заполнить DATABASE_URL, CMS_*, SESSION_SECRET, MEDIA_*
+docker compose up -d          # PostgreSQL и MinIO для разработки
 npm install
-npm run dev     # http://localhost:3000
+npm run db:migrate
+npm run dev                   # http://localhost:3000
+```
+
+Хэш пароля редактора для `CMS_PASSWORD_HASH`: `node scripts/hash-password.mjs '<пароль от 12 символов>'`. Стартовые материалы CMS: `src/db/seed/content.sql` (см. `docs/DEPLOYMENT.md`).
+
+Проверки:
+
+```bash
 npm run lint
-npm run build
+npm run typecheck
+npm test          # production-сборка и все тесты из tests/
 ```
 
 ## Где что лежит
 
-- `src/content/site.ts` — все тексты страницы.
-- `src/components/hero/SevenHero.tsx` — первый экран: кадры знака на canvas, подписи по прокрутке.
-- `src/components/sections/` — остальные секции.
-- `public/hero/seven/` — 120 кадров знака (WebP с прозрачностью, подходят для светлой и тёмной темы).
-- `blender/render_seven.py` — сцена и анимация знака. Пересборка кадров:
-  `blender -b -P blender/render_seven.py -- <папка>`, затем конвертация PNG → WebP (`ffmpeg … -c:v libwebp`).
-- `PRODUCT.md` — факты о компании и открытые вопросы.
-- `_assets/` — исходные ассеты из проекта seven-hills-kz-site, в git не попадают.
+Маршруты разведены по двум корневым макетам, у каждого свои стили:
 
-## Вторая версия — `/v2`
+- `src/app/(site)/` — сайт Казахстана в дизайне лендинга: главная (`page.tsx`), направления, решения, компания, новости, вакансии, контакты, поддержка, партнёрство, политика, страница запроса, предпросмотр главной для CMS (`admin/preview`).
+- `src/app/(classic)/` — CMS (`/admin`, `/signin`) и сайты ОАЭ (`/ae`) и Чехии (`/cz`) со стилями kz-site (`styles/`).
+- `src/app/api/` — API: заявки, авторизация, контент и медиа CMS, health-check.
+- `src/app/global-not-found.tsx` — 404 для адресов вне всех разделов.
+- `src/proxy.ts` — домены: 7hills.ae и 7hills.cz открывают свои разделы.
 
-Обычный постраничный лендинг с одной сквозной фишкой — бирюзовой 3D-лентой. Она ползёт за прокруткой:
-обвивает знак «7» на первом экране, расталкивает слова заголовка, заливает карточку и вытягивает её
-в большой ролик, проходит через все секции и в конце складывается в «7».
+Главная:
 
-- `src/content/v2.ts` — тексты второй версии (факты общие с `site.ts`).
-- `src/components/v2/gl/PageGL.tsx` — общий WebGL-слой поверх страницы: лента, знак «7» из кадров Blender
-  (поворачивается за курсором), карточка-«морф» (вступление → ролик), сдвиг строк (`data-shift`)
-  и расталкивание слов (`data-push`). Без WebGL или при «уменьшить движение» остаются обычные `<img>`/`<video>`.
-- `src/components/v2/gl/ribbon.ts` и `src/components/v2/ribbonRoute.ts` — сама лента и её маршрут:
-  шаги привязаны к элементам с `data-ribbon="ключ"`, поэтому маршрут подстраивается под ширину экрана.
-- `src/components/v2/hero/` — первый экран: «Знак» (по умолчанию), «Поток», «Рельеф» — переключатель внизу или `/v2#hero-flow`.
-- `src/components/v2/sections/` — секции; `ProductUIs.tsx` — условные интерфейсы продуктов, нарисованные кодом.
-- `public/v2/seven/` — 61 кадр знака (WebP с прозрачностью):
-  `blender -b -P blender/render_seven.py -- <папка> --turn 61 --size 1200 --samples 128`, затем PNG → WebP.
-- `public/v2/media/corridor.mp4` — видео-петля коридора ЦОД:
-  `blender -b -P blender/render_v2.py -- corridor <папка>/corridor --samples 64 --w 1600 --h 900`,
-  затем `scripts/encode-v2-media.sh <папка>`.
-- `scripts/build-globe.mjs` — точки суши и контуры трёх стран для глобуса → `public/v2/globe.json`.
+- `src/components/home/HomeView.tsx` — порядок блоков главной; общий для сайта и предпросмотра в CMS.
+- `src/site/content/home.ts` — тексты главной (словарь для CMS), `src/site/content/live.ts` — они же с правками из CMS.
+- `src/components/home/HomeContent.tsx` — передача текстов в блоки; макет `(site)` отдаёт всем страницам шапку, «Рабочую встречу», форму и подвал.
+- `src/components/v8/` — первый экран (глобус, WebGL-слой страницы, звёзды, атмосфера); `src/components/v6`, `v7`, `v3` — ролик, цифры, направления, «Почему нам доверяют», «Три страны», контакты.
+- `src/components/site/` — шапка, подвал, форма заявки, блоки внутренних страниц (`page-kit.tsx`) и страниц продуктов (`product-blocks.tsx`).
+
+Каталог решений:
+
+- `src/site/catalog-content.js` — карточки каталога `/solutions`: название, категория, краткое описание.
+- `src/site/product-pages.ts` — полное содержимое страниц продуктов и услуг со старого sevenhills.kz: линейки оборудования, характеристики SH300, функции программ, снимки экранов, PDF.
+- `src/site/legacy-redirects.ts` — постоянные редиректы со старых адресов (`/products/csg/`, `/services/vds_vps/`, `/o_kompanii/` и др.).
+
+CMS и данные:
+
+- `src/site/` — общий код kz-site: секции CMS (`sections/`), чтение контента, контакты из настроек, SEO, авторизация.
+- `src/db/` — схема, клиент PostgreSQL, сид; `drizzle/` — миграции.
+- `docs/CMS.md` — работа редактора, `docs/DEPLOYMENT.md` — выкладка, `docs/ANALYTICS.md` — Метрика.
+
+Ассеты:
+
+- `public/v2/globe.json` — точки суши и контуры трёх стран (`scripts/build-globe.mjs`).
+- `public/v5/products.bin` — облака точек продуктов для глобуса первого экрана (`blender/particles_products.py`).
+- `public/v7/directions/` — фото направлений (в CMS заменяются в блоке «Наши направления»).
+- `public/v8/media/` — промо-ролик, светлая и тёмная версии, горизонтальные и вертикальные.
+- `public/catalog/` — фото оборудования, логотипы и снимки экранов продуктов; `public/catalog/docs/` — техописания и презентации в PDF.
+- `blender/` — сцены, из которых собраны знак, продукты и ролики.

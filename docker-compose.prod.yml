@@ -1,0 +1,82 @@
+# Production stack: the app, PostgreSQL and S3-compatible media storage.
+#
+# The server's own nginx terminates TLS and proxies to the app on loopback
+# (deploy/nginx/), so this stack publishes no public ports.
+#
+# Every value comes from `.env` in this directory. Compose reads that file both
+# for ${...} interpolation here and, via env_file, as the app's environment —
+# one file, so the database URL and the Postgres password cannot drift apart.
+#
+# Images are built on the server by scripts/deploy.sh, which tags the release
+# it switches to as `:current`.
+name: seven-hills
+
+services:
+  app:
+    image: ${APP_IMAGE:-seven-hills-site:current}
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Loopback only: nginx is the only thing that may reach the app.
+    ports:
+      - "127.0.0.1:${APP_PORT:-3230}:3000"
+    healthcheck:
+      # /api/health answers 503 while the database is unreachable, so
+      # `docker compose up --wait` fails the deploy instead of serving errors.
+      # Under the site's basePath — the path of NEXT_PUBLIC_SITE_URL — when it has one.
+      test: ["CMD", "node", "-e", "const base=new URL(process.env.NEXT_PUBLIC_SITE_URL||'http://localhost').pathname.replace(/\\/+$$/,'');fetch('http://127.0.0.1:3000'+base+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-seven_hills}
+      POSTGRES_USER: ${POSTGRES_USER:-seven_hills}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-seven_hills} -d ${POSTGRES_DB:-seven_hills}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  minio:
+    # Pinned: the server cannot reach Docker Hub, so the stack runs on images
+    # already present there. This release is the one the other stacks use.
+    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MEDIA_ACCESS_KEY_ID:?set MEDIA_ACCESS_KEY_ID}
+      MINIO_ROOT_PASSWORD: ${MEDIA_SECRET_ACCESS_KEY:?set MEDIA_SECRET_ACCESS_KEY}
+    volumes:
+      - minio-data:/data
+    # Console on loopback only: reach it through an SSH tunnel, never the
+    # public internet. The host is shared, so the port is configurable.
+    ports:
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-3231}:9001"
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  # One-off, never started by `up`. Shares its layers with the app image.
+  migrate:
+    image: ${MIGRATE_IMAGE:-seven-hills-site-migrate:current}
+    profiles: ["tools"]
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  minio-data:

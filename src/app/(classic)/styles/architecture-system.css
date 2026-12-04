@@ -1,0 +1,64 @@
+/* Labelled architecture map: the animation carries signals, not decoration. */
+.signal-panel:has(.architecture-system) { scroll-margin-top:110px; grid-template-columns:1fr 1.1fr; background:linear-gradient(135deg,#142529,#0c191c); }
+.signal-panel .architecture-copy { display:flex; flex-direction:column; justify-content:center; padding:clamp(28px,4vw,58px); }
+.signal-panel .architecture-copy h3 { margin:22px 0; font-size:clamp(30px,3.1vw,49px); line-height:1.08; }
+.signal-panel .architecture-copy>p:not(.eyebrow) { max-width:480px; color:var(--paper-dim); font-size:16px; line-height:1.7; }
+.architecture-benefits { display:grid; gap:12px; margin-top:25px; font-size:16px; color:var(--paper-dim); }
+.architecture-benefits span { display:flex; gap:10px; align-items:center; }
+.architecture-benefits svg,.architecture-link-cta svg { color:var(--cyan); flex-shrink:0; }
+.architecture-link-cta { display:flex; align-items:center; gap:15px; align-self:flex-start; margin-top:32px; font-size:16px; padding-bottom:7px; border-bottom:1px solid var(--line); }
+.architecture-link-cta:hover { color:var(--cyan); }
+.architecture-system { position:relative; padding:28px 22px 24px; border-left:1px solid var(--line); background:radial-gradient(ellipse at 50% 50%,rgba(70,187,196,.1),transparent 70%); }
+.architecture-system__top,.architecture-system__bottom { display:flex; align-items:center; gap:12px; color:var(--paper-dim); font-size:16px; }
+.architecture-system__top { justify-content:space-between; padding:0 3px 18px; border-bottom:1px solid var(--line); }
+.architecture-system__top>span:last-child { display:flex; align-items:center; gap:6px; color:var(--cyan); font-size:16px; }
+.architecture-system__top i { width:5px; height:5px; border-radius:50%; background:currentColor; }
+.architecture-map { position:relative; height:440px; margin:18px 0; }
+.architecture-connections { position:absolute; width:100%; height:100%; overflow:visible; }
+.architecture-link { fill:none; stroke:var(--cyan); stroke-width:1.3; opacity:.23; }
+.architecture-signal { fill:none; stroke:var(--cyan); stroke-width:2.2; stroke-linecap:round; stroke-dasharray:4 96; animation:architecture-transfer 9s linear infinite; animation-play-state:paused; }
+.architecture-node { position:absolute; width:35%; text-align:center; }
+.architecture-node--products { top:0; left:0; }
+.architecture-node--data { top:0; right:0; }
+.architecture-node--infrastructure { bottom:0; left:0; }
+.architecture-node--security { bottom:0; right:0; }
+.architecture-node__image { position:relative; height:128px; filter:drop-shadow(0 12px 12px rgba(0,0,0,.14)); animation:architecture-lift 9s ease-in-out infinite; animation-play-state:paused; }
+.architecture-node--data .architecture-node__image,.architecture-node--infrastructure .architecture-node__image { animation-delay:-4.5s; }
+.architecture-node strong { display:block; color:var(--paper); font-size:16px; font-weight:500; margin-top:6px; }
+.architecture-node>span { display:block; color:var(--paper-dim); font-size:16px; line-height:1.5; margin-top:5px; }
+.architecture-hub { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:27%; aspect-ratio:1; min-height:148px; border:1px solid rgba(100,201,208,.42); border-radius:28px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; background:linear-gradient(135deg,#24474c,#173239); box-shadow:0 0 0 9px rgba(70,187,196,.035),0 18px 35px rgba(0,0,0,.12); }
+.architecture-hub__icon { color:var(--cyan); margin-bottom:8px; }
+.architecture-hub strong { color:var(--paper); font-size:16px; line-height:1.2; font-weight:500; }
+.architecture-hub>span:last-child { color:var(--paper-dim); font-size:16px; line-height:1.4; margin-top:8px; }
+.architecture-system__bottom { padding-top:17px; border-top:1px solid var(--line); }
+.architecture-system__bottom svg { color:var(--cyan); flex-shrink:0; }
+.architecture-system__bottom svg:last-child { margin-left:auto; }
+.architecture-system.is-running .architecture-signal,.architecture-system.is-running .architecture-node__image { animation-play-state:running; }
+@keyframes architecture-transfer { from { stroke-dashoffset:100; } to { stroke-dashoffset:0; } }
+@keyframes architecture-lift { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-4px); } }
+html[data-theme="light"] .signal-panel:has(.architecture-system) { background:linear-gradient(135deg,#fff,#f1f7f5); }
+html[data-theme="light"] .architecture-hub { background:linear-gradient(135deg,#fff,#dceff0); border-color:rgba(20,141,151,.3); box-shadow:0 0 0 9px rgba(20,141,151,.025),0 18px 30px rgba(30,80,80,.07); }
+html[data-theme="light"] .architecture-node__image { filter:drop-shadow(0 10px 10px rgba(10,60,65,.07)); }
+html[data-page-hidden="true"] .architecture-system *,html[data-motion="reduced"] .architecture-system * { animation-play-state:paused!important; }
+@media(prefers-reduced-motion:reduce) { .architecture-system * { animation:none!important; } }
+@media(max-width:1000px) {
+ .signal-panel:has(.architecture-system) { grid-template-columns:1fr; }
+ .architecture-system { border-left:0; border-top:1px solid var(--line); }
+ .architecture-map { max-width:600px; margin:18px auto; }
+}
+@media(max-width:500px) {
+ .signal-panel .architecture-copy { padding:30px 24px; }
+ .architecture-system { padding:22px 12px; }
+ .architecture-system__top { flex-direction:column; align-items:flex-start; gap:8px; }
+ .architecture-map { height:400px; }
+ .architecture-node { width:38%; }
+ .architecture-node__image { height:105px; }
+ .architecture-node strong { font-size:16px; }
+ .architecture-node>span { font-size:16px; }
+ .architecture-hub { width:29%; min-height:128px; border-radius:22px; }
+ .architecture-hub strong { font-size:16px; }
+ .architecture-hub__icon { margin-bottom:5px; }
+ .architecture-hub__icon svg { width:24px; height:24px; }
+ .architecture-hub>span:last-child { font-size:16px; }
+ .architecture-system__bottom { font-size:16px; gap:6px; }
+}

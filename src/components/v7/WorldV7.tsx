@@ -5,7 +5,8 @@ import * as THREE from "three";
 
 import { useTheme } from "@/components/ThemeToggle";
 import { createBand } from "@/components/v6/globeRibbon";
-import { worldV7 } from "@/content/v7";
+import { useHomeContent } from "@/components/home/HomeContent";
+import { sectionHref, sectionPrefix, withBasePath } from "@/site/site-origin";
 
 /**
  * «Международное присутствие» /v7 — вместо закреплённой сцены глобуса /v6 обычный статичный блок:
@@ -64,7 +65,21 @@ export const REGIONS: [number, number][] = [
   [47.8, 67.71], // Улытау — Жезказган
 ];
 
-const sites = worldV7.sites;
+/**
+ * Страны на глобусе: ключ, координаты и сайт команды — в коде; подписи — из CMS (countries.sites,
+ * в том же порядке). Казахстан — этот сайт: его карточка ведёт на страницу «О компании».
+ */
+const sites = [
+  { key: "kz", lat: 51.17, lon: 71.45, href: "/company" },
+  // русская версия сайта страны: /ae/ru под основным доменом или /ru на своём (как aeHref/czHref)
+  { key: "ae", lat: 25.2, lon: 55.27, href: sectionHref("ae", `${sectionPrefix("ae")}/ru`) },
+  { key: "cz", lat: 50.08, lon: 14.43, href: sectionHref("cz", `${sectionPrefix("cz")}/ru`) },
+] as const;
+
+function useSites() {
+  const { countries } = useHomeContent();
+  return sites.map((site, i) => ({ ...site, ...countries.sites[i] }));
+}
 
 function toVec(lat: number, lon: number, r = 1) {
   const la = lat * DEG;
@@ -208,7 +223,7 @@ const VIEW_LAT = 27 * DEG;
 /** Середина Казахстана (не Астана — она на севере) — по ней ставим страну по центру. */
 const KZ_MID = { lat: 48, lon: 67 };
 
-/** Глобус без рамки; active — страна в фокусе (индекс в worldV7.sites), play — блок на экране. */
+/** Глобус без рамки; active — страна в фокусе (индекс в sites), play — блок на экране. */
 function Globe({ active, play }: { active: number; play: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labelsRef = useRef<(HTMLDivElement | null)[]>([]);
@@ -216,6 +231,7 @@ function Globe({ active, play }: { active: number; play: boolean }) {
   const playRef = useRef(play);
   const dark = useTheme() === "dark";
   const darkRef = useRef(dark);
+  const labels = useSites();
   /** перетаскивание: смещение поворота от ракурса страны, скорость и состояние жеста */
   const dragRef = useRef({ on: false, id: -1, x: 0, y: 0, offX: 0, offY: 0, vx: 0, vy: 0, t: 0 });
   useEffect(() => {
@@ -287,7 +303,7 @@ function Globe({ active, play }: { active: number; play: boolean }) {
     });
     let cancelled = false;
     const outlineMats: THREE.MeshBasicMaterial[] = [];
-    fetch("/v2/globe.json")
+    fetch(withBasePath("/v2/globe.json"))
       .then((r) => r.json() as Promise<{ points: number[]; outlines: Record<string, number[][]> }>)
       .then(({ points: data, outlines }) => {
         if (cancelled) return;
@@ -693,7 +709,7 @@ function Globe({ active, play }: { active: number; play: boolean }) {
         onPointerCancel={onUp}
         className="absolute inset-0 h-full w-full touch-pan-y"
       />
-      {sites.map((site, i) => (
+      {labels.map((site, i) => (
         <div
           key={site.key}
           ref={(el) => {
@@ -706,7 +722,7 @@ function Globe({ active, play }: { active: number; play: boolean }) {
             <p className={`text-[clamp(1.3rem,2vw,1.8rem)] leading-none font-semibold tracking-[-0.02em] ${i === 0 ? "text-accent-ink" : "text-fg"}`}>
               {site.country}
             </p>
-            <p className="mt-1.5 max-w-[16rem] text-[0.92rem] leading-snug text-fg/60">{"note" in site ? site.note : site.city}</p>
+            <p className="mt-1.5 max-w-[16rem] text-[0.92rem] leading-snug text-fg/60">{site.note || site.city}</p>
           </div>
         </div>
       ))}
@@ -719,6 +735,8 @@ function Globe({ active, play }: { active: number; play: boolean }) {
  * backdrop — /v8: слой во всю секцию позади глобуса и текстов (звёзды).
  */
 export function WorldV7({ ribbonBall = false, backdrop }: { ribbonBall?: boolean; backdrop?: ReactNode } = {}) {
+  const { countries } = useHomeContent();
+  const list = useSites();
   const sectionRef = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
   const [inView, setInView] = useState(false);
@@ -766,24 +784,24 @@ export function WorldV7({ ribbonBall = false, backdrop }: { ribbonBall?: boolean
       </div>
       <div className="pointer-events-none relative z-10">
         <div className="pointer-events-auto max-w-[40rem] lg:w-[38%]">
-          <p className="text-[0.95rem] font-semibold text-accent-ink dark:text-accent">{worldV7.eyebrow}</p>
+          <p className="text-[0.95rem] font-semibold text-accent-ink dark:text-accent">{countries.eyebrow}</p>
           <h2 id="world-title" className="mt-5 text-[clamp(2.4rem,4.6vw,4.4rem)] leading-[1] font-semibold tracking-[-0.045em]">
-            {worldV7.title[0]}
+            {countries.title[0]}
             <br />
-            <span className="text-fg/45">{worldV7.title[1]}</span>
+            <span className="text-fg/45">{countries.title[1]}</span>
           </h2>
-          <p className="mt-6 max-w-[30rem] text-[1.1rem] leading-relaxed text-fg/70">{worldV7.lead}</p>
+          <p className="mt-6 max-w-[30rem] text-[1.1rem] leading-relaxed text-fg/70">{countries.lead}</p>
 
           <ul className="mt-10 border-t border-line">
-            {sites.map((site, i) => {
+            {list.map((site, i) => {
               const on = i === active;
               return (
-                <li key={site.key} className="border-b border-line">
+                <li key={site.key} className="relative border-b border-line">
                   <button
                     type="button"
                     aria-pressed={on}
                     onClick={() => setActive(i)}
-                    className="relative block w-full cursor-pointer py-5 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="relative block w-full cursor-pointer pt-5 pb-5 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     <span className="flex items-baseline justify-between gap-4">
                       <span className={`text-[1.35rem] font-semibold tracking-[-0.02em] transition-colors duration-500 ${on ? "text-fg" : "text-fg/45"}`}>
@@ -800,16 +818,34 @@ export function WorldV7({ ribbonBall = false, backdrop }: { ribbonBall?: boolean
                         <span className="block pt-2 leading-relaxed text-fg/70">{site.text}</span>
                       </span>
                     </span>
-                    {/* время до следующей страны */}
-                    {on && (
-                      <span
-                        key={`${active}-${inView}`}
-                        aria-hidden
-                        className="absolute inset-x-0 -bottom-px block h-[2px] origin-left bg-accent"
-                        style={{ animation: `dir-progress ${STEP_MS}ms linear both`, animationPlayState: inView ? "running" : "paused" }}
-                      />
-                    )}
                   </button>
+                  {/* сайт команды — отдельной ссылкой под кнопкой страны: ссылка внутри кнопки недопустима */}
+                  <div
+                    className={`grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${on ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+                  >
+                    <div className="overflow-hidden">
+                      <a
+                        href={site.href}
+                        tabIndex={on ? 0 : -1}
+                        aria-hidden={!on}
+                        className="-mt-2 mb-5 inline-flex items-center gap-1.5 text-[0.95rem] font-medium text-accent-ink transition-colors hover:text-fg dark:text-accent"
+                      >
+                        {site.key === "kz" ? "О компании" : `Сайт ${site.name}`}
+                        <svg viewBox="0 0 16 16" aria-hidden className="size-3.5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6" />
+                        </svg>
+                      </a>
+                    </div>
+                  </div>
+                  {/* время до следующей страны */}
+                  {on && (
+                    <span
+                      key={`${active}-${inView}`}
+                      aria-hidden
+                      className="absolute inset-x-0 -bottom-px block h-[2px] origin-left bg-accent"
+                      style={{ animation: `dir-progress ${STEP_MS}ms linear both`, animationPlayState: inView ? "running" : "paused" }}
+                    />
+                  )}
                 </li>
               );
             })}

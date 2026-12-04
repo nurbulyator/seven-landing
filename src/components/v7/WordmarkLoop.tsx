@@ -1,7 +1,9 @@
-import type { CSSProperties } from "react";
+"use client";
 
+import { type CSSProperties, useMemo } from "react";
+
+import { useHomeContent } from "@/components/home/HomeContent";
 import { LogoLoop, type LogoItem } from "@/components/reactbits/LogoLoop";
-import { wordmarkV7 } from "@/content/v7";
 
 /**
  * Бегущая надпись «SEVEN HILLS OF KAZAKHSTAN» под лентой логотипов в «Почему нам доверяют» (/v7) —
@@ -9,9 +11,12 @@ import { wordmarkV7 } from "@/content/v7";
  * в обратную сторону — вправо; прокрутка страницы её так же подгоняет. Только для глаз: читалкам
  * экрана надпись не нужна, название компании и так на странице.
  */
-const items: LogoItem[] = [{ node: <span className="font-bold tracking-[-0.06em] whitespace-nowrap">{wordmarkV7}</span> }];
-
 export function WordmarkLoop() {
+  const { trust } = useHomeContent();
+  const items = useMemo<LogoItem[]>(
+    () => [{ node: <span className="font-bold tracking-[-0.06em] whitespace-nowrap">{trust.wordmark}</span> }],
+    [trust.wordmark],
+  );
   return (
     <div aria-hidden>
       <LogoLoop

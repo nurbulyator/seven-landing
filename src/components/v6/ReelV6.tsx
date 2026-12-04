@@ -5,7 +5,11 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SEVEN_PATH } from "@/components/Logo";
 import { useTheme } from "@/components/ThemeToggle";
 import { usePageGL } from "@/components/v3/gl/PageGL";
-import { reelPromo, reelV3 } from "@/content/v3";
+import { useHomeContent } from "@/components/home/HomeContent";
+import { withBasePath } from "@/site/site-origin";
+
+/** Подпись коридора ЦОД — только для варианта без промо (promo=false). */
+const corridorCaption = "ЦОД, серверные, сети — то, на чём держатся информационные системы.";
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -37,6 +41,8 @@ function usePortrait() {
  * слова гаснут и ролик идёт с начала. Вне экрана — пауза, при прокрутке назад вверх — снова к началу.
  */
 export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?: boolean } = {}) {
+  const { reel } = useHomeContent();
+  const reelPromo = reel;
   const boxRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const wordsRef = useRef<HTMLDivElement>(null);
@@ -52,8 +58,8 @@ export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?
   const ctl = useRef({ open: false, timer: 0, userPaused: false, offscreen: false });
 
   const name = `promo-${theme}${portrait ? "-vertical" : ""}`;
-  const src = promo ? `/v8/media/${name}.mp4` : "/v2/media/corridor.mp4";
-  const poster = promo ? `/v8/media/${name}.jpg` : "/v2/media/corridor.jpg";
+  const src = withBasePath(promo ? `/v8/media/${name}.mp4` : "/v2/media/corridor.mp4");
+  const poster = withBasePath(promo ? `/v8/media/${name}.jpg` : "/v2/media/corridor.jpg");
 
   useEffect(() => {
     const b = boxRef.current;
@@ -199,7 +205,7 @@ export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?
         } ${open ? "opacity-0" : "opacity-100"}`}
       >
         <span ref={leftRef} className="will-change-transform">
-          {reelV3.left}
+          {reel.left}
         </span>
         <span
           ref={markRef}
@@ -210,11 +216,11 @@ export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?
           </svg>
         </span>
         <span ref={rightRef} className="will-change-transform">
-          {reelV3.right}
+          {reel.right}
         </span>
       </div>
       <p className="mx-auto mt-6 max-w-[90rem] px-3 text-[1.05rem] leading-snug text-muted sm:px-6">
-        {promo ? reelPromo.caption : reelV3.caption}
+        {promo ? reel.caption : corridorCaption}
       </p>
     </section>
   );

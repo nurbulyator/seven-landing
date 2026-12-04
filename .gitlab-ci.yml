@@ -1,0 +1,133 @@
+# GitLab CI/CD — миграция с GitHub Actions
+# Источник: .github/workflows/ci.yml, .github/workflows/deploy.yml
+# Дата: 2026-11-15
+# Требуется раннер: docker
+
+stages:
+  - check
+  - gate
+  - image
+  - release
+
+variables:
+  NODE_IMAGE: "node:22-alpine"
+
+# --- CI (ex ci.yml) -----------------------------------------------------------
+check:
+  stage: check
+  image: $NODE_IMAGE
+  tags: [docker]
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+  script:
+    - npm ci --cache .npm --prefer-offline
+    - npm run lint
+    - npx tsc --noEmit
+    # `npm test` уже вызывает `next build` — это заодно доказывает сборку.
+    - npm test
+
+# --- Deploy (ex deploy.yml) ---------------------------------------------------
+# Один релиз за раз, не отменять начатый.
+# GitLab-эквивалент: resource_group.
+
+gate:
+  stage: gate
+  image: alpine:3
+  tags: [docker]
+  resource_group: production
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+  script:
+    - |
+      if [ -z "$DEPLOY_HOST" ]; then
+        echo "No DEPLOY_HOST — образ соберётся и будет запушен, релиз пропустим."
+        echo "CONFIGURED=no" >> gate.env
+      else
+        echo "CONFIGURED=yes" >> gate.env
+      fi
+  artifacts:
+    reports:
+      dotenv: gate.env
+
+image:
+  stage: image
+  image: docker:27
+  services:
+    - docker:27-dind
+  tags: [docker]
+  resource_group: production
+  needs: [check, gate]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+  variables:
+    DOCKER_BUILDKIT: "1"
+    DOCKER_TLS_CERTDIR: "/certs"
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    # App image
+    - |
+      docker build \
+        --target runtime \
+        --build-arg NEXT_PUBLIC_SITE_URL="$SITE_URL" \
+        --cache-from "$CI_REGISTRY_IMAGE:cache" \
+        -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" \
+        -t "$CI_REGISTRY_IMAGE:latest" .
+      docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
+      docker push "$CI_REGISTRY_IMAGE:latest"
+    # Migration image
+    - |
+      docker build \
+        --target migrate \
+        --build-arg NEXT_PUBLIC_SITE_URL="$SITE_URL" \
+        --cache-from "$CI_REGISTRY_IMAGE/migrate:cache" \
+        -t "$CI_REGISTRY_IMAGE/migrate:$CI_COMMIT_SHA" \
+        -t "$CI_REGISTRY_IMAGE/migrate:latest" .
+      docker push "$CI_REGISTRY_IMAGE/migrate:$CI_COMMIT_SHA"
+      docker push "$CI_REGISTRY_IMAGE/migrate:latest"
+
+release:
+  stage: release
+  image: alpine:3
+  tags: [docker]
+  environment:
+    name: production
+  resource_group: production
+  needs: [image, gate]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CONFIGURED == "yes"'
+    - if: '$CI_PIPELINE_SOURCE == "web" && $CONFIGURED == "yes"'
+  before_script:
+    - apk add --no-cache openssh-client curl
+    - install -m 700 -d ~/.ssh
+    - printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+    - chmod 600 ~/.ssh/id_ed25519
+    - printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+  script:
+    # Копируем deploy-файлы
+    - ssh -i ~/.ssh/id_ed25519 "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH/scripts'"
+    - scp -i ~/.ssh/id_ed25519 docker-compose.prod.yml Caddyfile "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
+    - scp -i ~/.ssh/id_ed25519 scripts/deploy.sh "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/scripts/"
+    # Релиз на сервере
+    - |
+      ssh -i ~/.ssh/id_ed25519 "$DEPLOY_USER@$DEPLOY_HOST" \
+        "APP_TAG='$CI_COMMIT_SHA' \
+         REGISTRY='$CI_REGISTRY_IMAGE' \
+         DEPLOY_PATH='$DEPLOY_PATH' bash -s" <<'REMOTE'
+      set -euo pipefail
+      cd "$DEPLOY_PATH"
+      bash scripts/deploy.sh
+      REMOTE
+    # Проверка публичного сайта
+    - curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "$SITE_URL/api/health" | tee /dev/stderr | grep -q '"ok":true'
+    - curl -fsS -o /dev/null -w 'homepage %{http_code}\n' "$SITE_URL/"

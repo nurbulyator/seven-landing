@@ -1,0 +1,73 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { catalogSolutions } from "../src/site/catalog-content.js";
+import { partners } from "../src/site/site-content.ts";
+
+const root = new URL("../", import.meta.url);
+const source = (path) => readFile(new URL(path, root), "utf8");
+
+test("keeps the official company facts and full contact routes visible", async () => {
+  const [company, contacts, support] = await Promise.all([
+    source("src/app/(site)/company/page.tsx"),
+    source("src/app/(site)/contacts/page.tsx"),
+    source("src/app/(site)/support/page.tsx"),
+  ]);
+
+  assert.match(company, /value: "2005", text: "С этого года/);
+  assert.match(company, /value: "150\+"/);
+  assert.match(company, /value: "20", text: "Регионов/);
+  assert.match(company, /ISO 9001/);
+  assert.match(contacts, /287-862/);
+  assert.match(contacts, /287-863/);
+  assert.match(contacts, /Seven Hills Prague/);
+  // The support address comes from the CMS settings, with the official one as
+  // the default (see tests/site-contacts.test.mjs).
+  assert.match(support, /<EmailLink[^>]*\bsupport\b/);
+  assert.match(await source("src/site/lib/site-contacts.ts"), /supportEmail: "support@7hills\.kz"/);
+  assert.match(support, /250\+/);
+});
+
+test("exposes the complete vendor ecosystem without overloading the homepage", () => {
+  for (const vendor of ["1С", "CISCO", "DELL", "KASPERSKY", "FORTINET", "VMWARE", "NEC", "ORACLE", "APC", "CITRIX", "HUAWEI", "IBM", "RED HAT", "MICROSOFT", "NETAPP", "JUNIPER", "MICRO FOCUS", "TREND MICRO"]) {
+    assert.ok(partners.includes(vendor), `Missing partner ${vendor}`);
+  }
+});
+
+test("gives the three official services enough structured detail for their pages", () => {
+  for (const slug of ["it-service-management", "vds-vps", "hardware-and-software"]) {
+    const entry = catalogSolutions.find((item) => item.slug === slug);
+    assert.ok(entry, `Missing ${slug}`);
+    assert.ok(entry.points.length >= 5, `${slug} needs a complete capability list`);
+    assert.ok(entry.sections?.length >= 2, `${slug} needs readable detail sections`);
+  }
+});
+
+test("keeps all three editorial feeds and career content CMS-ready", async () => {
+  const [insights, careers] = await Promise.all([
+    source("src/app/(site)/insights/page.tsx"),
+    source("src/app/(site)/careers/page.tsx"),
+  ]);
+  assert.match(insights, /Изменения версий/);
+  assert.match(insights, /Изменения законодательства/);
+  assert.match(careers, /publishedListing\("career"\)/, "vacancies are rendered on the server");
+});
+
+test("the content seed fills the site without overwriting the editors' work", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { normaliseSlug } = await import("../src/site/lib/entry-slug.ts");
+  const { solutions } = await import("../src/site/site-content.ts");
+  const { catalogSolutions } = await import("../src/site/catalog-content.js");
+  const seed = await readFile(new URL("../src/db/seed/content.sql", import.meta.url), "utf8");
+  // One transaction; existing rows and settings are left as they are.
+  assert.match(seed, /^BEGIN;$/m);
+  assert.match(seed, /^COMMIT;$/m);
+  assert.match(seed, /ON CONFLICT \(collection, slug\) DO NOTHING;/);
+  assert.match(seed, /ON CONFLICT \(key\) DO NOTHING;/);
+  const rows = [...seed.matchAll(/^\('(direction|solution|insight|career)', '([^']+)',/gm)].map((match) => ({ collection: match[1], slug: match[2] }));
+  for (const collection of ["direction", "solution", "insight", "career"]) assert.ok(rows.some((row) => row.collection === collection), `${collection} is filled`);
+  for (const { collection, slug } of rows) assert.equal(normaliseSlug(slug), slug, `${collection}/${slug} is an address the CMS would keep`);
+  // The lists show the built-in cards and the CMS ones side by side, so a seeded slug must not repeat a built-in one.
+  const builtIn = { direction: new Set(solutions.map((item) => item.slug)), solution: new Set(catalogSolutions.map((item) => item.slug)) };
+  for (const { collection, slug } of rows) assert.ok(!builtIn[collection]?.has(slug), `${collection}/${slug} duplicates a built-in card`);
+});

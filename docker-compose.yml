@@ -1,0 +1,44 @@
+# Local development stack for the Seven Hills site.
+# Ports are deliberately non-default so this never collides with other
+# projects already running Postgres or MinIO on the same machine.
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: seven-hills-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: seven_hills
+      POSTGRES_USER: seven_hills
+      POSTGRES_PASSWORD: seven_hills_dev
+    ports:
+      - "127.0.0.1:5544:5432"
+    volumes:
+      - seven-hills-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U seven_hills -d seven_hills"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    container_name: seven-hills-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9011"
+    environment:
+      MINIO_ROOT_USER: seven_hills
+      MINIO_ROOT_PASSWORD: seven_hills_dev
+    ports:
+      - "127.0.0.1:9010:9000"
+      - "127.0.0.1:9011:9011"
+    volumes:
+      - seven-hills-minio:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  seven-hills-postgres:
+  seven-hills-minio:

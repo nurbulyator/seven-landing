@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  # Called by release.yml, so the release tag itself is checked before it
+  # reaches the server.
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref to check
+        type: string
+        required: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run lint
+
+      - run: npx tsc --noEmit
+
+      # `npm test` runs `next build` first, so this also proves the release
+      # compiles. The suite needs no database or object storage.
+      - run: npm test

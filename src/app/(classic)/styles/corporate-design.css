@@ -1,0 +1,38 @@
+/* Quiet corporate edition. The colourful edition remains archived separately. */
+html .rich-art[data-illustration],html[data-theme="light"] .rich-art[data-illustration] { --art-accent:#78acae; }
+html[data-theme="light"] .rich-art[data-illustration] { --art-accent:#527f82; }
+.rich-art-chip,.rich-art-telemetry,.rich-art-grid { display:none; }
+.visual-art>.rich-art-signals { opacity:.35; }
+.rich-art-object { animation-name:corporate-float; animation-duration:12s; }
+.rich-art-object img { filter:drop-shadow(0 12px 16px rgba(0,0,0,.09)); }
+@keyframes corporate-float { 0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)} }
+.solutions-grid .solution-card { background:linear-gradient(145deg,#1b292d,#142126); border-color:rgba(175,201,205,.11); }
+html[data-theme="light"] .solutions-grid .solution-card { background:linear-gradient(145deg,#fff,#f2f5f3); }
+.solution-card .rich-art-object { inset:-14px 2% 8px; }
+.hero-plate .rich-art-object { inset:12% 3%; }
+.visual-art[data-illustration="architecture"] .art-panel .art-accent { stroke:var(--art-accent); }
+.visual-art[data-illustration="architecture"] .art-core .art-monogram { fill:var(--art-accent); }
+.visual-art[data-illustration="expertise"]>svg { --art-accent:#8ababc; --art-top:#446468; --art-mid:#2b474d; --art-bottom:#1c333b; }
+.visual-art[data-illustration="field"] { --art-accent:#83b4b7; --art-top:#4c6269; --art-mid:#30474f; --art-bottom:#1b3038; }
+.visual-art[data-illustration="field"] .art-disc .art-accent { stroke:var(--art-accent); }
+html[data-theme="light"] .visual-art[data-illustration="field"] { --art-top:#fff; --art-mid:#e1ebed; --art-bottom:#cbdce0; --art-accent:#578389; }
+@media(max-width:800px) {
+ .hero-plate .rich-art-object { inset:3% 5%; }
+ .solution-card .rich-art-object { inset:-10px 0 8px; }
+}
+
+/* Brighter brand materials and the Kazakhstan mountain-office opening. */
+html .rich-art[data-illustration] { --art-accent:#42b5bd; }
+html[data-theme="light"] .rich-art[data-illustration] { --art-accent:#198d98; }
+.solutions-grid .solution-card { background:linear-gradient(145deg,#23383c,#192b30); }
+.hero-landscape { position:absolute; inset:0; z-index:-4; pointer-events:none; }
+.hero-landscape img { object-position:70% center; filter:saturate(.8) brightness(.82); }
+.hero--mountain-office .hero-scrim { z-index:-3; background:linear-gradient(90deg,rgba(8,18,22,.97) 0%,rgba(8,18,22,.91) 30%,rgba(8,18,22,.65) 49%,rgba(8,18,22,.12) 75%),linear-gradient(0deg,rgba(8,18,22,.85),transparent 35%); }
+.hero--mountain-office .background-atmosphere--hero { z-index:-2; opacity:.4; }
+html[data-theme="light"] .hero-landscape img { filter:saturate(.85); }
+html[data-theme="light"] .hero--mountain-office .hero-scrim { background:linear-gradient(90deg,rgba(247,248,244,.99) 0%,rgba(247,248,244,.95) 30%,rgba(247,248,244,.78) 49%,rgba(247,248,244,.06) 75%),linear-gradient(0deg,rgba(247,248,244,.8),transparent 30%); }
+@media(max-width:800px) {
+ .hero--mountain-office .hero-landscape img { object-position:83% top; }
+ .hero--mountain-office .hero-scrim { background:linear-gradient(0deg,#0b171b 0%,rgba(11,23,27,.98) 45%,rgba(11,23,27,.16) 78%,rgba(11,23,27,.25)); }
+ html[data-theme="light"] .hero--mountain-office .hero-scrim { background:linear-gradient(0deg,#f7f8f4 0%,rgba(247,248,244,.98) 45%,rgba(247,248,244,.12) 78%,rgba(247,248,244,.25)); }
+}

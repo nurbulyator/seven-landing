@@ -1,0 +1,98 @@
+import assert from "node:assert/strict";
+import { access } from "node:fs/promises";
+import { createRequire } from "node:module";
+import test from "node:test";
+
+import { catalogSolutions } from "../src/site/catalog-content.js";
+import { legacyRedirects } from "../src/site/legacy-redirects.ts";
+import { productPages } from "../src/site/product-pages.ts";
+
+const root = new URL("../", import.meta.url);
+const sharp = createRequire(import.meta.url)("sharp");
+const publicFile = (path) => new URL(`public${path}`, root);
+
+function imagesOf(page) {
+  const images = page.cover ? [page.cover] : [];
+  for (const block of page.blocks) {
+    if (block.type === "text" && block.image) images.push(block.image);
+    if (block.type === "lines") images.push(...block.items.map((item) => item.image));
+    if (block.type === "specs" && block.image) images.push(block.image);
+    if (block.type === "gallery") images.push(...block.images);
+  }
+  return images;
+}
+
+test("every product and service of the old sevenhills.kz has a full page in the catalogue", () => {
+  for (const entry of catalogSolutions) {
+    const page = productPages[entry.slug];
+    assert.ok(page, `${entry.slug} has no product page`);
+    assert.ok(page.blocks.length > 0, `${entry.slug} has no content blocks`);
+  }
+  for (const slug of Object.keys(productPages)) assert.ok(catalogSolutions.some((entry) => entry.slug === slug), `${slug} is not in the catalogue`);
+});
+
+test("the computers page keeps every product line, the SH300 pages their specs, servers their models", () => {
+  const lines = (slug) => productPages[slug].blocks.filter((block) => block.type === "lines").flatMap((block) => block.items.map((item) => item.title));
+  assert.deepEqual(lines("computers-accessories"), [
+    "SEVEN HILLS серии SH50",
+    "Моноблоки SEVEN HILLS серии SH50",
+    "Компьютеры SEVEN HILLS серии SH30",
+    "Ноутбуки SEVEN HILLS серии SH30",
+    "Ноутбуки SEVEN HILLS серии SH50",
+    "Ноутбуки SEVEN HILLS серии SH70",
+  ]);
+  assert.deepEqual(lines("enterprise-sh"), ["Серверы SEVEN HILLS серии SH640", "Серверы SEVEN HILLS серии SH740", "Система хранения SEVEN HILLS SH740 [ME5]", "SEVEN HILLS SH740 HCI"]);
+  for (const slug of ["sh300-qbt", "sh300-qct"]) {
+    const specs = productPages[slug].blocks.find((block) => block.type === "specs");
+    assert.deepEqual(
+      specs.rows.map((row) => row.label),
+      ["Процессор и чипсет", "Оперативная память", "Накопитель", "Блок питания", "Порты ввода-вывода", "Безопасность", "Операционная система", "Комплектация", "Монитор"],
+    );
+  }
+});
+
+test("every product image and document is in public/ and images declare their real size", async () => {
+  for (const [slug, page] of Object.entries(productPages)) {
+    for (const image of imagesOf(page)) {
+      assert.ok(image.alt.length > 10, `${slug}: ${image.src} needs a meaningful alt`);
+      const meta = await sharp(publicFile(image.src).pathname).metadata();
+      assert.deepEqual([meta.width, meta.height], [image.width, image.height], `${slug}: ${image.src} size`);
+    }
+    for (const doc of page.docs ?? []) await access(publicFile(doc.href));
+  }
+});
+
+test("product files do not live under /products, where the old-site redirect would swallow them", () => {
+  for (const page of Object.values(productPages)) {
+    for (const path of [...imagesOf(page).map((image) => image.src), ...(page.docs ?? []).map((doc) => doc.href)]) {
+      assert.ok(path.startsWith("/catalog/"), `${path} must be under /catalog/`);
+    }
+  }
+});
+
+test("old sevenhills.kz addresses lead to the matching new pages", () => {
+  const destination = (path) => legacyRedirects.find((rule) => rule.source === path || (rule.source.endsWith("/:path*") && path.startsWith(rule.source.slice(0, -"/:path*".length))))?.destination;
+  const slugs = new Set(catalogSolutions.map((entry) => entry.slug));
+  const expected = {
+    "/products/csg": "/solutions/computers-accessories",
+    "/products/csg/sh300-qbt1250": "/solutions/sh300-qbt",
+    "/products/csg/sh300-qct1250": "/solutions/sh300-qct",
+    "/products/enterprise_solutions": "/solutions/enterprise-sh",
+    "/products/sbes": "/solutions/smart-batyr",
+    "/products/rfid_control": "/solutions/rfid-control",
+    "/services/vds_vps": "/solutions/vds-vps",
+    "/o_kompanii": "/company",
+    "/kontakty": "/contacts",
+    "/vakansii": "/careers",
+    "/news_/news": "/insights",
+  };
+  for (const [from, to] of Object.entries(expected)) assert.equal(destination(from), to, from);
+  for (const rule of legacyRedirects) {
+    const slug = rule.destination.match(/^\/solutions\/(.+)$/)?.[1];
+    if (slug) assert.ok(slugs.has(slug), `${rule.source} → unknown ${rule.destination}`);
+  }
+  // A specific address must come before the catch-all of its section, or it is never reached.
+  const order = legacyRedirects.map((rule) => rule.source);
+  assert.ok(order.indexOf("/products/csg") < order.indexOf("/products/:path*"));
+  assert.ok(order.indexOf("/services/vds_vps") < order.indexOf("/services/:path*"));
+});
