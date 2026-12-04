@@ -1,8 +1,6 @@
 import { notFound } from "next/navigation";
 import { DocumentLanguage } from "../../../../site/components/section/document-language";
 import { localeDir, localeTags, locales, type Locale } from "../content";
-import "../../../../site/components/section/section.css";
-import "../cz.css";
 
 /**
  * Only the three published languages exist; the layout below turns anything
@@ -23,7 +21,7 @@ function isLocale(value: string): value is Locale {
   return (locales as readonly string[]).includes(value);
 }
 
-export default async function CzLangLayout({ children, params }: {
+export default async function AeLangLayout({ children, params }: {
   children: React.ReactNode;
   params: Promise<{ lang: string }>;
 }) {

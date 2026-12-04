@@ -7,8 +7,6 @@ import { locales, type Locale } from "../../content";
 import { getLiveContent } from "../../content/live";
 import { czViews } from "../../views";
 import { CzPreview } from "./cz-preview";
-import "../../../../../site/components/section/section.css";
-import "../../cz.css";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Предпросмотр 7hills.cz", robots: { index: false, follow: false } };

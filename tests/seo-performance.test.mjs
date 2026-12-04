@@ -49,9 +49,9 @@ test("the site has a favicon, a manifest and a theme colour", async () => {
 
 test("the section's own language reaches <html>", async () => {
   for (const section of ["ae", "cz"]) {
-    assert.match(await read(`src/app/(classic)/${section}/[lang]/layout.tsx`), /<DocumentLanguage lang=\{localeTags\[lang\]\} dir=\{localeDir\(lang\)\} \/>/);
+    assert.match(await read(`src/app/(intl)/${section}/[lang]/layout.tsx`), /<DocumentLanguage lang=\{localeTags\[lang\]\} dir=\{localeDir\(lang\)\} \/>/);
     // `/ae` and `/cz` only send to the source language, permanently.
-    assert.match(await read(`src/app/(classic)/${section}/page.tsx`), /permanentRedirect\(/);
+    assert.match(await read(`src/app/(intl)/${section}/page.tsx`), /permanentRedirect\(/);
   }
 });
 
@@ -63,7 +63,7 @@ test("software GPUs are recognised as unsuitable", async () => {
 });
 
 test("below-the-fold images load lazily and the scroll handler stays off <html>", async () => {
-  for (const file of ["src/site/components/visual-art.tsx", "src/site/components/rich-art.tsx", "src/components/v7/DirectionsShowcase.tsx", "src/components/site/page-kit.tsx", "src/app/(classic)/ae/site-experience.tsx"]) {
+  for (const file of ["src/site/components/visual-art.tsx", "src/site/components/rich-art.tsx", "src/components/v7/DirectionsShowcase.tsx", "src/components/site/page-kit.tsx", "src/app/(intl)/ae/site-experience.tsx"]) {
     assert.doesNotMatch(await read(file), /loading=(\{[^}]*)?"eager"/, `${file} forces an image to load early`);
   }
   const kinetic = await read("src/site/components/kinetic-hero.tsx");

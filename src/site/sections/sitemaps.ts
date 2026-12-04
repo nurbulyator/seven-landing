@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
-import { aePath, localeTags as aeTags, locales as aeLocales, pageSlugs as aePageSlugs, type PageSlug as AeSlug } from "../../app/(classic)/ae/content";
-import { czPath, localeTags as czTags, locales as czLocales, pageSlugs as czPageSlugs, type PageSlug as CzSlug } from "../../app/(classic)/cz/content";
-import { getLiveProductSlugs } from "../../app/(classic)/cz/content/live";
+import { aePath, localeTags as aeTags, locales as aeLocales, pageSlugs as aePageSlugs, type PageSlug as AeSlug } from "../../app/(intl)/ae/content";
+import { czPath, localeTags as czTags, locales as czLocales, pageSlugs as czPageSlugs, type PageSlug as CzSlug } from "../../app/(intl)/cz/content";
+import { getLiveProductSlugs } from "../../app/(intl)/cz/content/live";
 import { sectionOrigin, sectionOrigins, type CountrySection } from "../site-origin";
 
 /**

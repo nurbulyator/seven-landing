@@ -17,20 +17,29 @@
   --color-teal: #00bbc4;
 }
 
-/* Светлая тема — по умолчанию; тёмная — по системе или переключателем (data-theme на <html>). */
+/* Светлая тема — по умолчанию; тёмная — по системе или переключателем (data-theme на <html>).
+   Светлая — «Лёд»: не белая, а в светлом бирюзовом оттенке бренда; карточки — светлое стекло. */
 :root {
   color-scheme: light;
-  --bg: #fbfbfa;
-  --bg-2: #f1f3f3;
-  --card: #ffffff;
-  --fg: #111618;
-  --muted: #5d6a6d;
-  --line: rgb(17 22 24 / 0.1);
+  --bg: #d7ebed;
+  --bg-2: #c9e2e5;
+  --card: #f3fafa;
+  --fg: #0b2226;
+  --muted: #45666b;
+  --line: rgb(0 90 98 / 0.14);
   --accent: #00bbc4;
   --accent-ink: #00828a;
   --logo-ink: #737374; /* надпись логотипа — цвет из фирменного SVG для светлого фона */
-  --glass: rgb(251 251 250 / 0.72);
-  --shadow: rgb(17 22 24 / 0.16);
+  --glass: rgb(222 239 241 / 0.7);
+  --shadow: rgb(0 70 78 / 0.22);
+  /* полотно первого экрана, подложка под его надписями (r g b) и свечение логотипа над глобусом */
+  --canvas:
+    radial-gradient(70% 80% at 85% 15%, rgb(0 187 196 / 0.38), transparent 60%),
+    radial-gradient(60% 70% at 10% 100%, rgb(40 120 190 / 0.22), transparent 60%),
+    linear-gradient(160deg, #f4fbfb 0%, #d3eaec 60%, #bfe0e3 100%);
+  --globe-bg: var(--canvas);
+  --veil: 214 236 238;
+  --halo: #e6f4f5;
 }
 
 /* Тёмные токены и на отдельном элементе: шапка /v6 темнеет над ночной сценой глобуса в любой теме. */
@@ -48,6 +57,10 @@
   --logo-ink: #eef5f4; /* надпись логотипа — цвет из фирменного SVG для тёмного фона */
   --glass: rgb(5 7 8 / 0.7);
   --shadow: rgb(0 0 0 / 0.6);
+  --canvas: radial-gradient(120% 90% at 70% 35%, #13201f 0%, #070c0e 60%);
+  --globe-bg: linear-gradient(#030506, #030506);
+  --veil: 3 5 6;
+  --halo: transparent;
 }
 
 html {
@@ -587,4 +600,44 @@ body {
   to {
     transform: scaleX(1);
   }
+}
+
+/* Арабские страницы сайта ОАЭ (/ae/ar): у Onest нет арабского начертания, а сжатый трекинг
+   заголовков разрывает связное арабское письмо — буквы в нём соединяются. */
+[dir="rtl"] {
+  font-family: var(--font-arabic), var(--font-sans);
+}
+[dir="rtl"] * {
+  letter-spacing: normal;
+}
+
+/* --- Фон светлой темы: слой за окном под всеми блоками (блоки сайта прозрачные) --- */
+
+html:not([data-theme="dark"]) body {
+  background: transparent;
+}
+
+html:not([data-theme="dark"]) body::before,
+html:not([data-theme="dark"]) body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* бирюзовое свечение сверху справа, синее слева, бирюзовое снизу */
+html:not([data-theme="dark"]) body::before {
+  background:
+    radial-gradient(60rem 42rem at 95% -10%, rgb(0 187 196 / 0.45), transparent 62%),
+    radial-gradient(55rem 45rem at -12% 40%, rgb(46 132 196 / 0.32), transparent 62%),
+    radial-gradient(70rem 45rem at 55% 115%, rgb(0 163 171 / 0.35), transparent 62%),
+    linear-gradient(180deg, #ddeff0 0%, #cde5e8 100%);
+}
+
+/* зерно — чтобы большие заливки не выглядели пластиком */
+html:not([data-theme="dark"]) body::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.07;
+  mix-blend-mode: overlay;
 }

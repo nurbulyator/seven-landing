@@ -56,7 +56,7 @@ test("the proxy leaves files and the API alone, but not robots.txt and the sitem
   assert.match(proxy, /"\/robots\.txt"/);
   assert.match(proxy, /"\/sitemap\.xml"/);
   // The section links are built from the same origins.
-  for (const file of ["../src/app/(classic)/ae/content/types.ts", "../src/app/(classic)/cz/content/types.ts"]) {
+  for (const file of ["../src/app/(intl)/ae/content/types.ts", "../src/app/(intl)/cz/content/types.ts"]) {
     assert.match(await readFile(new URL(file, import.meta.url), "utf8"), /sectionPrefix\("(ae|cz)"\)/);
   }
 });

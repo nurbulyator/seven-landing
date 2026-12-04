@@ -457,6 +457,8 @@ function Globe({ active, play }: { active: number; play: boolean }) {
     let ry = reduced ? views[0].y : views[0].y + 1.6;
     let reveal = reduced ? REVEAL_S : 0;
     let started = reduced;
+    const bodyColor = new THREE.Color();
+    let bodyFor: boolean | null = null;
     let time = 0;
     const glow = [0, 0, 0];
     const tmp = new THREE.Vector3();
@@ -475,6 +477,13 @@ function Globe({ active, play }: { active: number; play: boolean }) {
       }
       time += dt;
       const pal = PALETTE[darkRef.current ? "dark" : "light"];
+      // тело шара — цвет страницы: берётся из --bg, чтобы совпасть и с подкрашенным фоном
+      if (bodyFor !== darkRef.current) {
+        bodyFor = darkRef.current;
+        const page = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+        bodyColor.copy(pal.body);
+        if (/^#[0-9a-f]{6}$/i.test(page)) bodyColor.set(page);
+      }
       const a = activeRef.current;
       const k = 1 - Math.exp(-dt * 3);
 
@@ -505,7 +514,7 @@ function Globe({ active, play }: { active: number; play: boolean }) {
       globe.rotation.set(rx + drag.offX, ry + drag.offY, 0);
       camera.position.z = VIEW_Z * fit;
 
-      bodyMat.uniforms.uBody.value.copy(pal.body);
+      bodyMat.uniforms.uBody.value.copy(bodyColor);
       bodyMat.uniforms.uRim.value = pal.rim * intro;
       haloMat.uniforms.uHalo.value = pal.halo * intro;
       const du = dotsMat.uniforms;
@@ -825,7 +834,8 @@ export function WorldV7({ ribbonBall = false, backdrop }: { ribbonBall?: boolean
                   >
                     <div className="overflow-hidden">
                       <a
-                        href={site.href}
+                        // обычная <a>: префикс basePath (/site на стенде) — свой, Next его сюда не добавит
+                        href={withBasePath(site.href)}
                         tabIndex={on ? 0 : -1}
                         aria-hidden={!on}
                         className="-mt-2 mb-5 inline-flex items-center gap-1.5 text-[0.95rem] font-medium text-accent-ink transition-colors hover:text-fg dark:text-accent"

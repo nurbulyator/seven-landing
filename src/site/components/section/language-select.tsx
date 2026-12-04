@@ -23,9 +23,9 @@ export function LanguageSelect({ options, current, label }: { options: readonly 
   };
 
   return (
-    <div className="lang-select">
+    <div className="relative inline-flex shrink-0 items-center">
       <select
-        className="lang-select__control"
+        className="h-9 cursor-pointer appearance-none rounded-full bg-transparent ps-3 pe-7 text-[0.8rem] font-semibold tracking-[0.06em] text-fg/80 uppercase transition-colors outline-none hover:bg-fg/8 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent [&>option]:bg-card [&>option]:text-fg [&>option]:normal-case"
         aria-label={label}
         value={current}
         onChange={(event) => go(event.target.value)}
@@ -36,7 +36,7 @@ export function LanguageSelect({ options, current, label }: { options: readonly 
           <option key={option.value} value={option.value} lang={option.tag} title={option.name}>{option.label}</option>
         ))}
       </select>
-      <ChevronDown className="lang-select__chevron" size={13} strokeWidth={2} aria-hidden="true" />
+      <ChevronDown className="pointer-events-none absolute end-2.5 text-accent-ink dark:text-accent" size={13} strokeWidth={2} aria-hidden="true" />
     </div>
   );
 }

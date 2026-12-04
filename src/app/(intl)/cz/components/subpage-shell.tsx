@@ -1,3 +1,4 @@
+import { Headline } from "../../../../site/components/section/headline";
 import { SubpageShell } from "../../../../site/components/section/subpage";
 import { contacts, czLanguageOptions, czPath, localeDir, localeTags, type Content, type Locale, type PageSlug } from "../content";
 
@@ -13,7 +14,7 @@ export function CzSubpageShell({ locale, content, target, eyebrow, title, lead, 
   back?: { href: string; label: string };
   children: React.ReactNode;
 }) {
-  const { ui, nav, company, footerTagline } = content;
+  const { ui, nav, company, footerTagline, cta } = content;
   const links = nav.map((item) => ({ href: czPath(locale, item.slug), label: item.label }));
   const mail = { href: `mailto:${contacts.email}`, label: contacts.email };
 
@@ -32,6 +33,8 @@ export function CzSubpageShell({ locale, content, target, eyebrow, title, lead, 
       title={title}
       lead={lead}
       back={back}
+      current={target.slug ? czPath(locale, target.slug) : target.product ? czPath(locale, "products") : undefined}
+      closing={target.slug === "contact" ? undefined : { eyebrow: cta.eyebrow, title: <Headline text={cta.title[0]} accent={cta.title[1]} />, text: cta.text, contacts: [mail] }}
       footer={{
         homeHref: czPath(locale),
         tagline: footerTagline,

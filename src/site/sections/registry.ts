@@ -1,7 +1,7 @@
-import { aeHref, aePlatformPicture, getContent as aeContent, locales as aeLocales, offerVisual } from "../../app/(classic)/ae/content";
-import { withOffers } from "../../app/(classic)/ae/content/catalogue";
-import { czHref, getContent as czContent, locales as czLocales, productVisual } from "../../app/(classic)/cz/content";
-import { withCatalogue } from "../../app/(classic)/cz/content/catalogue";
+import { aeHref, aePlatformPicture, getContent as aeContent, locales as aeLocales, offerVisual } from "../../app/(intl)/ae/content";
+import { withOffers } from "../../app/(intl)/ae/content/catalogue";
+import { czHref, getContent as czContent, locales as czLocales, productVisual } from "../../app/(intl)/cz/content";
+import { withCatalogue } from "../../app/(intl)/cz/content/catalogue";
 import { homeContent, homePictureIds } from "../content/home";
 import { productPictureSpots, productsContent } from "../content/products";
 import { visuals } from "../site-content";

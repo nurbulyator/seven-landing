@@ -1,13 +1,13 @@
-import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import type { ComponentType } from "react";
 import { ArrowList, DetailArgument, DetailBlock } from "../../../site/components/section/blocks";
 import { StackedTitle } from "../../../site/components/section/headline";
 import { SectionRequestForm } from "../../../site/components/section/request-form";
+import { ArrowIcon, card, container, Eyebrow, ListCard, Photo, Split, textLinkClass, TextCard } from "../../../site/components/section/ui";
 import { CzSiteExperience } from "./components/experience";
+import { CzProductCard } from "./components/product-card";
 import { CzSubpageShell } from "./components/subpage-shell";
-import { contacts, czPath, type Content, type Locale, type Product } from "./content";
-import { withBasePath } from "../../../site/site-origin";
+import { contacts, czPath, productVisual, type Content, type Locale, type Product } from "./content";
 
 /**
  * What each page of the Czech site renders, from its dictionary. The pages read
@@ -29,15 +29,12 @@ export function CzAbout({ locale, content }: { locale: Locale; content: Content 
   >
     {/* The first block lists what the catalogue actually covers, in the
         products' own words, so the page stays factual. */}
-    <section className="detail-content section-shell">
-      <section>
-        <p className="eyebrow">{page.blocks[0].listTitle}</p>
-        <ArrowList items={content.products.map((product) => product.shortTitle)} />
-      </section>
+    <Split>
+      <ListCard eyebrow={page.blocks[0].listTitle}><ArrowList items={content.products.map((product) => product.shortTitle)} /></ListCard>
       <DetailArgument block={page.blocks[0]} />
-    </section>
+    </Split>
 
-    <DetailBlock block={page.blocks[1]} secondary />
+    <DetailBlock block={page.blocks[1]} />
   </CzSubpageShell>;
 }
 
@@ -51,23 +48,16 @@ export function CzProducts({ locale, content }: { locale: Locale; content: Conte
     lead={page.lead}
     title={<StackedTitle text={page.title[0]} accent={page.title[1]} />}
   >
-    <section className="catalog-section section-shell">
-      <div className="catalog-grid">
-        {content.products.map((product, index) => (
-          <Link href={czPath(locale, undefined, product.slug)} key={product.slug} className="catalog-card">
-            <span>{String(index + 1).padStart(2, "0")}</span>
-            <i>{product.shortTitle}</i>
-            <h2>{product.name}</h2>
-            <p>{product.shortDescription}</p>
-            <b><ArrowUpRight size={18} strokeWidth={2} /></b>
-          </Link>
-        ))}
+    <section className={`${container} mt-4`} aria-label={page.listTitle}>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {content.products.map((product, index) => <CzProductCard key={product.slug} locale={locale} product={product} index={index} />)}
       </div>
     </section>
   </CzSubpageShell>;
 }
 
 export function CzProduct({ locale, content, product }: { locale: Locale; content: Content; product: Product }) {
+  const index = content.products.findIndex((item) => item.slug === product.slug);
   return <CzSubpageShell
     locale={locale}
     content={content}
@@ -77,30 +67,23 @@ export function CzProduct({ locale, content, product }: { locale: Locale; conten
     title={<>{product.name}<br /><em>{product.slogan}</em></>}
     back={{ href: czPath(locale, "products"), label: content.ui.backAll }}
   >
-    <article className="detail-content section-shell">
-      <section>
-        <p className="eyebrow">{content.ui.keyFeatures}</p>
+    <div className={`${container} mt-4 grid gap-4 lg:grid-cols-12`}>
+      <div className="relative min-h-[18rem] overflow-hidden rounded-[24px] bg-[#050708] lg:col-span-7">
+        <Photo visual={productVisual(index)} src={product.image} alt={product.name} sizes="(max-width: 1024px) 100vw, 58vw" />
+      </div>
+      <div className={`${card} p-7 sm:p-10 lg:col-span-5`}>
+        <Eyebrow>{content.ui.keyFeatures}</Eyebrow>
         <ArrowList items={product.keyFeatures} />
-      </section>
-      <section>
-        <p className="eyebrow">{content.ui.overview}</p>
-        <h2>{product.slogan}</h2>
-        <p>{product.overview}</p>
-      </section>
-    </article>
+      </div>
+    </div>
 
-    <article className="detail-content detail-content--secondary section-shell">
-      <section>
-        <p className="eyebrow">{content.ui.useCases}</p>
-        <ArrowList items={product.useCases} />
-      </section>
-      <section>
-        <p className="eyebrow">{content.pages.contact.eyebrow}</p>
-        <h2>{content.contact.title}</h2>
-        <p>{content.contact.intro}</p>
-        <a className="text-link" href={withBasePath(czPath(locale, "contact"))}>{content.ui.requestDemo} <span><ArrowUpRight size={16} strokeWidth={2} /></span></a>
-      </section>
-    </article>
+    <Split>
+      <ListCard eyebrow={content.ui.useCases}><ArrowList items={product.useCases} /></ListCard>
+      <TextCard eyebrow={content.ui.overview} title={product.slogan}>
+        <p>{product.overview}</p>
+        <div className="pt-4"><Link className={textLinkClass} href={czPath(locale, "contact")}>{content.ui.requestDemo}<ArrowIcon /></Link></div>
+      </TextCard>
+    </Split>
   </CzSubpageShell>;
 }
 
@@ -114,9 +97,11 @@ export function CzContact({ locale, content }: { locale: Locale; content: Conten
     lead={page.lead}
     title={<StackedTitle text={page.title[0]} accent={page.title[1]} />}
   >
-    <section className="detail-content section-shell">
-      <section><p className="eyebrow">{page.helpfulTitle}</p><ArrowList items={page.helpful} /></section>
-      <section>
+    <Split>
+      <ListCard eyebrow={page.helpfulTitle}><ArrowList items={page.helpful} /></ListCard>
+      <div className={`${card} p-7 sm:p-10 lg:col-span-7`}>
+        <Eyebrow>{content.contact.eyebrow}</Eyebrow>
+        <h2 className="mt-4 mb-7 text-[clamp(1.9rem,3.4vw,3rem)] leading-[1.02] font-semibold tracking-[-0.04em]">{content.contact.title}</h2>
         <SectionRequestForm
           strings={content.contact}
           consent={content.contact.consent}
@@ -126,8 +111,8 @@ export function CzContact({ locale, content }: { locale: Locale; content: Conten
           maxLength={2000}
           fallbackEmail={contacts.email}
         />
-      </section>
-    </section>
+      </div>
+    </Split>
   </CzSubpageShell>;
 }
 

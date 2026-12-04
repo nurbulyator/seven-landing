@@ -246,7 +246,7 @@ function SceneView({ s, dark }: { s: Scene; dark: boolean }) {
                 cx={p.end[0]}
                 cy={p.end[1]}
                 r={3.5}
-                fill={dark ? "#050708" : "#fbfbfa"}
+                fill="var(--bg)"
                 stroke={line}
                 strokeOpacity={0.45}
                 strokeWidth={1.2}

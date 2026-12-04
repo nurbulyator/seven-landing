@@ -25,7 +25,7 @@ export function HeroV8() {
     <section id="top" className="relative px-2.5 pt-[4.25rem] sm:px-4">
       <div
         data-ribbon="hero"
-        className="relative h-[calc(100svh-5.75rem)] min-h-[34rem] overflow-hidden rounded-[2rem] bg-[radial-gradient(120%_90%_at_70%_40%,#ffffff_0%,#edf1f1_65%)] dark:bg-[radial-gradient(120%_90%_at_70%_40%,#13201f_0%,#070c0e_60%)]"
+        className="relative h-[calc(100svh-5.75rem)] min-h-[34rem] overflow-hidden rounded-[2rem] bg-(image:--canvas)"
       >
         <HeroGlobeV8 backdrop={<AtmosphereV8 zone="hero" darkOff />} starfield={<StarsV8 zone="hero" />} />
 
