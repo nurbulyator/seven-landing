@@ -1,16 +1,24 @@
 {
   "name": "seven-landing",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint . --ignore-pattern .next",
+    "typecheck": "tsc --noEmit",
+    "test": "next build && node --experimental-strip-types --test tests/*.test.mjs",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1126.0",
+    "drizzle-orm": "0.45.2",
+    "lucide-react": "^1.47.0",
     "next": "16.4.6",
-    "ogl": "^1.0.11",
+    "nodemailer": "10.2.1",
+    "pg": "8.23.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "three": "^0.181.2"
@@ -18,17 +26,23 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/d3-geo": "^3.1.0",
-    "@types/node": "^20",
+    "@types/node": "22.19.19",
+    "@types/pg": "8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.181.0",
     "@types/topojson-client": "^3.1.5",
     "d3-geo": "^3.1.1",
+    "drizzle-kit": "0.31.10",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
     "topojson-client": "^3.1.0",
     "typescript": "^5",
     "world-atlas": "^2.0.2"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
   }
 }

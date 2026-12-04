@@ -18,6 +18,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // промо-ролик на Remotion — отдельный проект со своими зависимостями
+    "video/**",
   ]),
 ]);
 

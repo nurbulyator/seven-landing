@@ -2,11 +2,13 @@
 
 import { useEffect, useRef } from "react";
 
-import { numbers } from "@/content/site";
-import { aboutV7 } from "@/content/v7";
+import { useHomeContent } from "@/components/home/HomeContent";
 
-/** Цифры-количества досчитывают от нуля; год и «24/7» просто проявляются. */
-const COUNTED = new Set<string>(["20", "250+", "150+"]);
+/** Цифры-количества (до 1000: «20», «250+») досчитывают от нуля; год и «24/7» просто проявляются. */
+const countOf = (value: string) => {
+  const match = /^(\d+)(\D*)$/.exec(value);
+  return match && Number(match[1]) < 1000 ? match : null;
+};
 /** Длительность счёта, мс. */
 const COUNT_MS = 1400;
 /** Цифры стартуют лесенкой: следующая — не раньше чем через столько мс после предыдущей. */
@@ -28,6 +30,8 @@ const REVEAL_MS = 750;
  * data-ribbon="num-i" — центры цифр, через них идёт лента.
  */
 export function NumbersV7() {
+  const { about } = useHomeContent();
+  const numbers = about.metrics;
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const valueRefs = useRef<(HTMLSpanElement | null)[]>([]);
 
@@ -41,12 +45,12 @@ export function NumbersV7() {
       if (!onScreen) {
         el.style.setProperty("--w", "1");
         const v = valueRefs.current[i];
-        const count = COUNTED.has(n.value) ? /^(\d+)(\D*)$/.exec(n.value) : null;
+        const count = countOf(n.value);
         if (v && count) v.textContent = `0${count[2]}`;
       }
       return {
         n,
-        count: COUNTED.has(n.value) ? /^(\d+)(\D*)$/.exec(n.value) : null,
+        count: countOf(n.value),
         // wait — ещё не на экране, queued — ждёт своей очереди, run — появляется и досчитывает
         state: (onScreen ? "done" : "wait") as "wait" | "queued" | "run" | "done",
         t0: 0,
@@ -90,6 +94,8 @@ export function NumbersV7() {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
+    // счёт запускается один раз, когда блок появился; правки текста в предпросмотре CMS его не перезапускают
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -102,15 +108,15 @@ export function NumbersV7() {
         {/* поверх холста PageGL (z-[5]): бугорок ткани ложится под текст, а не на него */}
         <div className="relative z-[6] mx-auto grid max-w-[90rem] gap-6 lg:grid-cols-12 lg:items-end">
           <h2 className="text-[clamp(2.4rem,5.4vw,5rem)] leading-[0.98] font-semibold tracking-[-0.045em] lg:col-span-5">
-            {aboutV7.title}
+            {about.title}
           </h2>
-          <p className="max-w-[40rem] text-[1.1rem] leading-relaxed text-fg/75 sm:text-[1.25rem] lg:col-span-7">{aboutV7.text}</p>
+          <p className="max-w-[40rem] text-[1.1rem] leading-relaxed text-fg/75 sm:text-[1.25rem] lg:col-span-7">{about.text}</p>
         </div>
 
         <div className="relative z-[6] mx-auto mt-16 grid max-w-[90rem] grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 lg:mt-24 lg:grid-cols-5">
           {numbers.map((n, i) => (
             <div
-              key={n.value}
+              key={i}
               ref={(el) => {
                 itemRefs.current[i] = el;
               }}
@@ -145,7 +151,7 @@ export function NumbersV7() {
                 style={{ opacity: "calc((0.5 + max(var(--k, 0), var(--c, 0)) * 0.5) * (1 - var(--w, 0)))" }}
                 className="mt-4 max-w-[15rem] text-[0.98rem] leading-snug text-muted sm:text-[1.05rem]"
               >
-                {n.caption}
+                {n.text}
               </p>
             </div>
           ))}

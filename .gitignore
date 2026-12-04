@@ -52,3 +52,10 @@ next-env.d.ts
 
 # Python (скрипты Blender)
 __pycache__/
+
+# env example is committed
+!.env.example
+
+# local browser-automation output
+/.playwright-mcp/
+/outputs/

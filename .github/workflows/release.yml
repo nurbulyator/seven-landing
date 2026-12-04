@@ -1,0 +1,56 @@
+name: Release
+
+# A published GitHub release of a vX.Y.Z tag on main goes to the server.
+# Releases are cut from main only; see docs/DEPLOYMENT.md, «Ветки и релизы».
+on:
+  release:
+    types: [published]
+  # Re-deploy or roll back to an existing release: Actions → Release → Run workflow.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Тег релиза, например v1.2.0
+        required: true
+
+# One release at a time, and never cancel one halfway through a migration.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ github.event.release.tag_name || inputs.tag }}
+
+  deploy:
+    needs: check
+    # The runner registered on the server for this repository
+    # (docs/DEPLOYMENT.md, «Раннер»). It builds the images there: the server
+    # needs no registry and no credentials of its own.
+    runs-on: [self-hosted, seven-hills-site]
+    environment:
+      name: test
+      url: https://demo.sevenhills.kz:8443/site
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+          fetch-depth: 0
+
+      - name: Check the tag
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Тег «$TAG» не похож на версию vX.Y.Z"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$TAG" origin/main; then
+            echo "::error::Коммит тега «$TAG» не входит в main. Удалите релиз и тег и создайте релиз заново с Target: main"
+            exit 1
+          fi
+
+      - name: Deploy
+        run: APP_TAG="$TAG" bash scripts/deploy.sh

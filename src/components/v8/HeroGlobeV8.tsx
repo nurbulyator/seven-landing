@@ -12,6 +12,7 @@ import { productsV4 } from "@/content/v4";
 import { tourV7 } from "@/content/v7";
 import { createGlobeRibbon } from "@/components/v8/globeRibbon";
 import { clamp01 } from "@/lib/scroll";
+import { withBasePath } from "@/site/site-origin";
 
 /**
  * Первый экран /v8 — короткая сцена (~4 с), играет, когда первый экран на виду:
@@ -493,7 +494,7 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
     const eyebrow = title?.previousElementSibling ?? null;
     const titleRange = document.createRange();
     const abort = new AbortController();
-    fetch("/v2/globe.json", { signal: abort.signal })
+    fetch(withBasePath("/v2/globe.json"), { signal: abort.signal })
       .then((r) => r.json() as Promise<{ points: number[]; outlines: Record<string, number[][]> }>)
       .then(({ points: data, outlines }) => {
         const n = data.length / 3;
@@ -790,8 +791,8 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
       }
       if (changed) litAttr.needsUpdate = true;
 
-      // маска логотипа — в единицах SVG
-      const k = LOGO_BOX.w / lr.width;
+      // маска логотипа — в единицах SVG; пока логотип скрыт (ширина 0), маску не трогаем — иначе NaN
+      const k = lr.width > 0 ? LOGO_BOX.w / lr.width : 0;
       const cx = LOGO_BOX.x + (center.x - lx) * k;
       const cy = LOGO_BOX.y + (center.y - ly) * k;
       const R = Math.max(1, r * k);

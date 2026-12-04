@@ -1,0 +1,291 @@
+# Ветки, релизы и публикация
+
+Сайт — Next.js-приложение под Node 22 в контейнерах: приложение, PostgreSQL 17
+и MinIO в одном `docker compose`. TLS и домен держит системный nginx сервера.
+
+| | |
+|---|---|
+| Сервер | `fsystest`, `10.10.3.7` (вход через джамп-хост `10.10.3.9:18122`) |
+| Адрес | `https://demo.sevenhills.kz:8443/site` — путь в демо-хабе, закрыт от индексации |
+| Каталог | `/opt/seven-hills-site`: `.env` и `compose.yaml` текущего релиза |
+| Приложение | `127.0.0.1:3230`, консоль MinIO — `127.0.0.1:3231` |
+| nginx | `/etc/nginx/demo-systems/site.conf` из `deploy/nginx/demo-systems/` |
+| Выкладка | workflow **Release** на self-hosted раннере сервера, метка `seven-hills-site` |
+
+---
+
+## 1. Ветки и релизы
+
+| Ветка | Назначение | Как попадает код |
+|---|---|---|
+| `main` | Стабильная. Каждый релиз — тег `vX.Y.Z` на ней | Только PR из `develop` или `hotfix/*` |
+| `develop` | Текущая разработка | PR из `feature/*`, `fix/*` |
+| `feature/*`, `fix/*` | Одна задача | От `develop` |
+| `hotfix/*` | Срочное исправление релиза | От `main`, затем `main` вливается в `develop` |
+
+CI (lint, типы, тесты со сборкой) идёт на каждый PR и push в `develop` и `main`.
+На сервер не выкатывается ни одна ветка — только опубликованный релиз.
+
+Версии — [SemVer](https://semver.org/lang/ru/): `v1.4.0` — новые возможности,
+`v1.4.1` — исправления, `v2.0.0` — несовместимые изменения (например, схема
+базы, с которой не работает прошлый релиз).
+
+### Выпустить релиз
+
+1. PR `develop` → `main`, дождаться зелёного CI, влить.
+2. **Releases → Draft a new release**: тег `vX.Y.Z` (создать новый),
+   **Target: `main`**, **Generate release notes**, **Publish release**.
+
+   Или из терминала:
+
+   ```bash
+   gh release create v1.4.0 --target main --generate-notes
+   ```
+
+3. Публикация запускает workflow **Release**: проверки на теге → сборка
+   образов на сервере → миграции → переключение → обновление страниц из CMS.
+   Ход и ссылка на стенд — во вкладке Actions и в окружении `test`.
+
+Релиз проверяется: тег должен быть вида `vX.Y.Z`, а его коммит — входить в
+`main`. Иначе выкладка останавливается до сборки. Черновик (Draft) ничего не
+выкатывает — только **Publish**.
+
+Разделы заметок релиза задаёт `.github/release.yml` по меткам PR: `feature`,
+`bug`, `ci`, `deploy`, `dependencies`; `skip-changelog` скрывает PR.
+
+### Hotfix
+
+```bash
+git switch -c hotfix/форма-заявки origin/main
+# исправление, PR в main, влить, выпустить v1.4.1
+git switch develop && git pull && git merge origin/main && git push
+```
+
+## 2. Откат
+
+Образы каждого релиза остаются на сервере, поэтому откат — та же выкладка
+старого тега, без сборки: **Actions → Release → Run workflow**, `tag` = `v1.3.2`.
+
+Вручную на сервере:
+
+```bash
+cd ~/actions-runner-seven-hills-site/_work/seven-landing/seven-landing
+APP_TAG=v1.3.2 bash scripts/deploy.sh
+```
+
+Если новый релиз не стал healthy, `deploy.sh` сам возвращает прошлый образ и
+завершается с ошибкой — сломанный релиз не остаётся в работе.
+
+**Откат образа не откатывает базу.** Миграции применяются до переключения,
+пока работает прошлая версия, поэтому схема должна оставаться совместимой со
+старым кодом.
+
+---
+
+## 3. Как устроена выкладка
+
+`scripts/deploy.sh`, запускается раннером из checkout тега:
+
+1. Собирает образы `seven-hills-site:<тег>` и `seven-hills-site-migrate:<тег>`
+   (`Dockerfile`, стадии `runtime` и `migrate`). Если образы тега уже есть —
+   берёт их. `NEXT_PUBLIC_*` берутся из `/opt/seven-hills-site/.env`: они
+   компилируются в клиентский бандл, поэтому смена домена требует новой сборки.
+2. Кладёт `docker-compose.prod.yml` релиза в `/opt/seven-hills-site/compose.yaml` —
+   поэтому там работает обычный `docker compose`.
+3. Применяет миграции (`docker compose run --rm migrate`).
+4. Помечает образ как `:current` и поднимает стек с `up --wait`.
+5. Проверяет `/api/health`, вызывает `/api/revalidate` и дважды открывает
+   основные страницы — они пересобираются из CMS (при сборке базы нет).
+
+Серверу не нужны реестр образов и доступ к GitHub, кроме самого раннера.
+Секреты живут только в `/opt/seven-hills-site/.env` — ни в репозитории, ни в
+GitHub.
+
+## 4. Первое развёртывание с нуля
+
+Уже выполнено на `fsystest`; порядок — для переноса на другой сервер.
+
+### Каталог и `.env`
+
+```bash
+sudo install -d -m 700 -o "$USER" -g "$USER" /opt/seven-hills-site
+```
+
+Хеш пароля редакторов и секрет сессии: `node scripts/hash-password.mjs '<пароль от 12 символов>'`.
+Случайные строки: `openssl rand -base64 32 | tr -d '/+='`.
+
+```ini
+# /opt/seven-hills-site/.env, chmod 600
+APP_PORT=3230
+MINIO_CONSOLE_PORT=3231
+
+# Путь в адресе — это basePath сборки (раздел «Сайт под путём»)
+NEXT_PUBLIC_SITE_URL=https://demo.sevenhills.kz:8443/site
+NEXT_PUBLIC_AE_SITE_URL=
+NEXT_PUBLIC_CZ_SITE_URL=
+
+POSTGRES_DB=seven_hills
+POSTGRES_USER=seven_hills
+POSTGRES_PASSWORD=<случайный>
+DATABASE_URL=postgres://seven_hills:<тот же>@postgres:5432/seven_hills
+DATABASE_SSL=false
+DATABASE_POOL_MAX=10
+
+CMS_ADMIN_EMAILS=editor@7hills.kz,administrator@7hills.kz
+CMS_PASSWORD_HASH=<из hash-password.mjs>
+SESSION_SECRET=<из hash-password.mjs>
+REVALIDATE_TOKEN=<случайный, от 32 символов>
+
+MEDIA_BUCKET=seven-hills-media
+MEDIA_ENDPOINT=http://minio:9000
+MEDIA_ACCESS_KEY_ID=<случайный>
+MEDIA_SECRET_ACCESS_KEY=<случайный>
+MEDIA_REGION=us-east-1
+MEDIA_FORCE_PATH_STYLE=true
+
+# необязательно: Метрика, Telegram, SMTP — см. .env.example
+```
+
+`DATABASE_URL` и `MEDIA_ENDPOINT` указывают на имена сервисов Compose, а не на
+`localhost`. Храните копию `.env` вне сервера: без `SESSION_SECRET` и
+`CMS_PASSWORD_HASH` восстановленная база не пустит в CMS.
+
+### Первая выкладка
+
+Первая команда против новой базы — именно `deploy.sh`, не `docker compose up`:
+приложение умеет само создать таблицы при первом запросе, и если оно успеет
+раньше миграций, `drizzle-kit migrate` будет падать на каждой выкладке.
+
+```bash
+git clone … && cd seven-landing && git checkout v1.0.0
+APP_TAG=v1.0.0 bash scripts/deploy.sh
+```
+
+Бакет для медиа (один раз):
+
+```bash
+cd /opt/seven-hills-site
+docker compose exec minio sh -c 'mc alias set local http://127.0.0.1:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" && mc mb --ignore-existing local/seven-hills-media'
+```
+
+Материалы и контакты в пустую базу (повторный запуск ничего не перезапишет),
+из checkout репозитория:
+
+```bash
+docker compose -f /opt/seven-hills-site/compose.yaml exec -T postgres psql -U seven_hills -d seven_hills \
+  -v author=editor@7hills.kz -v ON_ERROR_STOP=1 < src/db/seed/content.sql
+```
+
+### nginx
+
+Сайт живёт в демо-хабе `demo.sevenhills.kz:8443` по пути `/site`, как остальные
+системы (`/audit`, `/smartdesk`, `/corp-portal`): хаб подключает по файлу на
+систему из `/etc/nginx/demo-systems/` внутри своего `server {}`.
+
+```bash
+sudo cp deploy/nginx/demo-systems/site.conf /etc/nginx/demo-systems/
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+nginx общий для всех проектов сервера: `nginx -t` обязателен, ошибка в одном
+файле блокирует перезагрузку всех сайтов. DNS и проброс `8443 → 10.10.3.7:443`
+у `demo.sevenhills.kz` уже есть — новых записей не нужно. Карточку в каталоге
+хаба добавляет его администратор (админка хаба, `/_hub/admin/`).
+
+### Раннер
+
+Регистрирует администратор репозитория: **Settings → Actions → Runners → New
+self-hosted runner → Linux x64**. Токен со страницы живёт час.
+
+```bash
+mkdir ~/actions-runner-seven-hills-site && cd ~/actions-runner-seven-hills-site
+tar xzf ~/actions-runner-daz/actions-runner-linux-x64-*.tar.gz
+./config.sh --unattended --url https://github.com/<владелец>/seven-landing \
+  --token <токен> --name fsystest --labels seven-hills-site --work _work
+sudo ./svc.sh install "$USER" && sudo ./svc.sh start
+```
+
+Метка `seven-hills-site` обязательна: по ней workflow Release находит раннер.
+Пользователь раннера должен быть в группе `docker`.
+
+---
+
+## 5. Проверка и обслуживание
+
+```bash
+curl -sS https://demo.sevenhills.kz:8443/site/api/health     # {"ok":true,...}
+# с самого сервера, мимо NAT:
+curl -sS --resolve demo.sevenhills.kz:443:127.0.0.1 https://demo.sevenhills.kz/site/api/health
+```
+
+Вручную после релиза: главная и разделы ОАЭ (`/site/ae/en`) и Чехии (`/site/cz/cs`)
+открываются, форма `/request` создаёт заявку и она видна в CMS, `/signin`
+пускает редактора, загрузка изображения в CMS открывается по `/api/media/:id`.
+
+```bash
+cd /opt/seven-hills-site
+docker compose ps
+docker compose logs -f app
+```
+
+Бэкапы (поставьте в `cron`):
+
+```bash
+cd /opt/seven-hills-site
+docker compose exec -T postgres pg_dump -U seven_hills seven_hills | gzip > ~/backups/seven-hills-$(date +%F).sql.gz
+docker compose exec minio mc mirror local/seven-hills-media /data/backup
+```
+
+## 6. Что важно знать
+
+- **Docker Hub с сервера недоступен.** Сборка и стек работают на образах, уже
+  загруженных на сервер: `node:22-alpine`, `postgres:17-alpine`,
+  `minio/minio:RELEASE.2025-09-07T16-13-09Z`. Новый базовый образ (смена версии
+  Node, PostgreSQL или MinIO) нужно сначала завезти: `docker save` на машине с
+  доступом → `docker load` на сервере. По той же причине в `Dockerfile` нет
+  строки `# syntax=…`: она скачивала бы frontend сборки с Docker Hub.
+- **HTTPS обязателен.** Cookie сессии CMS помечена `Secure`: по HTTP вход не работает.
+- **Домены — параметры сборки.** Смена `NEXT_PUBLIC_*` в `.env` вступает в силу
+  со следующей сборкой: выпустите новый релиз или удалите образы текущего тега
+  (`docker rmi seven-hills-site:<тег> seven-hills-site-migrate:<тег>`) и
+  перезапустите Release.
+- **CMS всех трёх сайтов — на основном домене**; `/admin` на доменах ОАЭ и
+  Чехии ведёт туда.
+- **Сайт под путём.** Путь из `NEXT_PUBLIC_SITE_URL` (`/site`) становится
+  `basePath` сборки (`next.config.ts`). Next сам добавляет его к `next/link`,
+  роутеру и `redirect()`; всё остальное — `fetch`, `<a>`, `<img>`, `next/image`,
+  шрифты, адреса медиа из CMS — проходит через `withBasePath()` из
+  `src/site/site-origin.ts`. В базе адреса хранятся без префикса (`/api/media/12`),
+  поэтому та же база работает и в корне домена. Новая ссылка мимо `next/link`
+  без `withBasePath()` на стенде даст 404 — это ловит `tests/base-path.test.mjs`.
+  Cookie сессии CMS ставится на путь `/site`, а не на весь общий домен.
+- **На боевом домене** (`NEXT_PUBLIC_SITE_URL=https://sevenhills.kz`) путь пуст и
+  ничего не меняется.
+- **Стенд закрыт от поисковиков** заголовком `X-Robots-Tag: noindex` в nginx,
+  чтобы не конкурировать с `sevenhills.kz`. Для боевого домена его нужно убрать.
+- **Ограничение попыток входа в приложении — best-effort** в памяти процесса;
+  настоящий лимит ставится на nginx.
+- **Консоль MinIO** — только через туннель: `ssh -L 3231:127.0.0.1:3231 …`.
+- **Старые образы** не удаляются сами; раз в несколько релизов:
+  `docker images seven-hills-site*` и `docker rmi` ненужных тегов.
+
+## 7. Настройки репозитория (администратор)
+
+Делаются в GitHub владельцем репозитория — у участников с правом push этих
+настроек нет.
+
+1. **Settings → General → Default branch** → `develop`, чтобы PR по умолчанию
+   шли в разработку.
+2. **Settings → Rules → Rulesets → New branch ruleset** для `main` и `develop`:
+   Restrict deletions, Block force pushes, Require a pull request before
+   merging, Require status checks to pass → `check` (из CI). Для `main`
+   дополнительно — Require approvals: 1.
+3. **Settings → Rules → Rulesets → New tag ruleset** для `v*`: Restrict
+   deletions, Restrict updates — опубликованный релиз нельзя подменить.
+4. **Settings → Environments → `test`**: Deployment branches and tags →
+   Selected → ветка `main` и тег `v*` (ручной перезапуск идёт от `main`).
+5. **Раннер** — раздел 4.
+6. **Vercel**: удалить проект в панели Vercel (Project → Settings → Delete),
+   затем GitHub → Settings → Applications → Vercel → Uninstall или убрать из
+   списка этот репозиторий; в репозитории **Settings → Environments** удалить
+   `Preview` и `Production`, оставшиеся от Vercel.

@@ -1,0 +1,60 @@
+/*
+ * What Arabic needs on top of the design system.
+ *
+ * `globals.css` is written with physical directions, so `dir="rtl"` alone
+ * leaves a handful of rules pointing the wrong way. Flex and grid mirror
+ * themselves; what follows is everything that does not.
+ */
+
+[dir="rtl"] { font-family: "Commissioner", "Noto Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma, sans-serif; }
+[dir="rtl"] .hero-copy { padding: 120px clamp(40px, 7vw, 128px) 0 0; }
+[dir="rtl"] .hero-caption { right: auto; left: 46px; }
+[dir="rtl"] .hero-index { left: auto; right: clamp(40px, 7vw, 128px); }
+[dir="rtl"] .hero-points { right: auto; left: 48px; transform-origin: top left; }
+[dir="rtl"] .hero-slate { right: auto; left: clamp(40px, 7vw, 128px); }
+[dir="rtl"] .site-header nav a::after, [dir="rtl"] .text-link::after { left: auto; right: 0; }
+[dir="rtl"] .site-header nav a:hover::after, [dir="rtl"] .text-link:hover::after { left: 0; right: 0; }
+[dir="rtl"] .btn span { margin-left: 0; margin-right: 17px; }
+[dir="rtl"] .text-link span, [dir="rtl"] .case-link span { margin-left: 0; margin-right: 10px; }
+[dir="rtl"] .trust-strip > p, [dir="rtl"] .trust-metric { border-right: 0; border-left: 1px solid var(--line); }
+[dir="rtl"] .trust-cert { border-left: 0; }
+[dir="rtl"] .stage { padding: 24px 0 18px 25px; border-right: 0; border-left: 1px solid var(--line); }
+[dir="rtl"] .stage:not(:first-child) { padding-left: 25px; padding-right: 25px; }
+[dir="rtl"] .stage:last-child { border-left: 0; }
+[dir="rtl"] .stage i { left: auto; right: 0; }
+[dir="rtl"] .signal-art span { right: auto; left: 33px; }
+[dir="rtl"] .case-shade { background: linear-gradient(270deg, rgba(2, 7, 8, .91), rgba(2, 7, 8, .4) 74%); }
+[dir="rtl"] .partner-grid, [dir="rtl"] .partner-cloud { border-left: 0; border-right: 1px solid var(--line); }
+[dir="rtl"] .partner-grid span, [dir="rtl"] .partner-cloud span { border-right: 0; border-left: 1px solid var(--line); }
+[dir="rtl"] .wordmark-pattern > span:nth-child(2n) { margin-left: 0; margin-right: -15%; }
+[dir="rtl"] .subpage-grid { mask-image: linear-gradient(270deg, transparent, black 40%, black); }
+[dir="rtl"] .solution-copy { left: 22px; right: 22px; }
+[dir="rtl"] .catalog-card b { right: auto; left: 22px; }
+[dir="rtl"] .panel-close { right: auto; left: 22px; }
+[dir="rtl"] .lang-select__control { padding: 0 16px 0 30px; }
+[dir="rtl"] .lang-select__chevron { right: auto; left: 12px; }
+
+/*
+ * The opening frame. From 1000px `kinetic-design.css` splits it in two — copy
+ * on the left, photograph on the right half — with selectors that outrank the
+ * mirrored ones in `illustrated-design.css`. In Arabic the copy reads from the
+ * right, so the photograph, its fade and the depth pivot move to the left half.
+ */
+@media (min-width: 1000px) {
+  [dir="rtl"] .hero:not(.hero--kinetic) { background: linear-gradient(260deg, #080e11 0%, #0b1619 46%, #0b1619 100%); }
+  [dir="rtl"] .hero:not(.hero--kinetic) .hero-plate { inset: 0 50% 0 0; transform-origin: 100% 50%; }
+  [dir="rtl"] .hero:not(.hero--kinetic) .hero-scrim { inset: 0 50% 0 0; background: linear-gradient(270deg, #0b1619, rgba(11, 22, 25, 0) 20%); }
+  [dir="rtl"] .hero:not(.hero--kinetic) .hero-copy { padding: 0 clamp(40px, 6vw, 110px) 0 clamp(32px, 3.5vw, 72px); }
+  html[data-theme="light"] [dir="rtl"] .hero:not(.hero--kinetic) { background: linear-gradient(260deg, #f5f8f4 0%, #eef1ee 46%, #eef1ee 100%); }
+  html[data-theme="light"] [dir="rtl"] .hero:not(.hero--kinetic) .hero-scrim { background: linear-gradient(270deg, #eef1ee, rgba(238, 241, 238, 0) 20%); }
+}
+
+@media (max-width: 800px) {
+  [dir="rtl"] .hero-copy { padding: 0 25px 100px; }
+  [dir="rtl"] .hero-index { right: 25px; }
+  [dir="rtl"] .hero-points { left: 25px; }
+  [dir="rtl"] .stage:nth-child(2) { border-left: 0; }
+  [dir="rtl"] .stage:nth-child(3) { padding-right: 0; }
+  [dir="rtl"] .lang-select__control { padding: 0 12px 0 26px; }
+  [dir="rtl"] .lang-select__chevron { left: 10px; }
+}

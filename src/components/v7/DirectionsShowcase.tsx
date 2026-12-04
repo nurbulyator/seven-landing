@@ -1,9 +1,12 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { directionsV7 } from "@/content/v7";
+import { useHomeContent } from "@/components/home/HomeContent";
+import { homePictureIds } from "@/site/content/home";
+import { withBasePath } from "@/site/site-origin";
 
 /**
  * «Наши направления» (/v7) — «Галерея»: одно крупное фото на всю ширину, поверх большими буквами
@@ -11,8 +14,31 @@ import { directionsV7 } from "@/content/v7";
  * фото — все шесть направлений строкой с полоской времени, клик — переход.
  */
 
-const list = directionsV7.list;
-const N = list.length;
+/**
+ * Структура карточек — в коде: номер, страница направления и фото по умолчанию. Тексты — из CMS
+ * (directions.cards, в том же порядке), фото редактор может заменить своим (homePictureIds).
+ */
+const cards = [
+  { id: "01", slug: "business-automation", image: "/v7/directions/automation.webp" },
+  { id: "02", slug: "digital-products", image: "/v7/directions/web-product.webp" },
+  { id: "03", slug: "ai-data", image: "/v7/directions/ai-data.webp" },
+  { id: "04", slug: "security", image: "/v7/directions/security.webp" },
+  { id: "05", slug: "infrastructure", image: "/v7/directions/infrastructure.webp" },
+  { id: "06", slug: "supply", image: "/v7/directions/supply.webp" },
+] as const;
+const N = cards.length;
+
+function useCards() {
+  const { directions, pictures = {} } = useHomeContent();
+  return {
+    action: directions.action,
+    list: cards.map((card, i) => ({
+      ...card,
+      ...directions.cards[i],
+      image: withBasePath(pictures[homePictureIds.direction(i)] ?? card.image),
+    })),
+  };
+}
 
 /** Сдвиг карточки i относительно текущей: от −⌊N/2⌋ до ⌈N/2⌉−1 (по кругу). */
 const offsetOf = (i: number, active: number) => ((((i - active) % N) + N + Math.floor(N / 2)) % N) - Math.floor(N / 2);
@@ -63,6 +89,7 @@ const ENTER = "animate-[dir-in_800ms_cubic-bezier(0.16,1,0.3,1)_both]";
 export function GalleryShowcase({ stepMs }: { stepMs: number }) {
   const [paused, setPaused] = useState(false);
   const [step, setStep] = useAutoStep(stepMs, paused);
+  const { list, action } = useCards();
   const active = ((step % N) + N) % N;
   const d = list[active];
   const pick = (i: number) => setStep((s) => s + offsetOf(i, ((s % N) + N) % N));
@@ -108,12 +135,22 @@ export function GalleryShowcase({ stepMs }: { stepMs: number }) {
             {d.text}
           </p>
           <div className={`mt-6 flex flex-wrap gap-2 ${ENTER}`} style={{ animationDelay: "300ms" }}>
-            {d.tags.map((t) => (
-              <span key={t} className="rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[0.85rem] text-white/90 backdrop-blur-md">
+            {d.tags.map((t, i) => (
+              <span key={i} className="rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[0.85rem] text-white/90 backdrop-blur-md">
                 {t}
               </span>
             ))}
           </div>
+          <Link
+            href={`/directions/${d.slug}`}
+            className={`mt-7 inline-flex w-fit items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[0.95rem] font-medium text-[#050708] transition-[opacity,transform] duration-300 hover:scale-[1.03] hover:opacity-90 max-sm:mr-28 ${ENTER}`}
+            style={{ animationDelay: "360ms" }}
+          >
+            {action}
+            <svg viewBox="0 0 16 16" aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6" />
+            </svg>
+          </Link>
         </div>
 
         {/* стрелки — в правом нижнем углу фото */}
@@ -167,6 +204,18 @@ export function GalleryShowcase({ stepMs }: { stepMs: number }) {
           );
         })}
       </div>
+      {/* в карусели ссылка есть только у текущего направления — список всех страниц для чтения с экрана и поисковиков (без невидимых остановок Tab) */}
+      <nav aria-label="Страницы направлений" className="sr-only">
+        <ul>
+          {list.map((c) => (
+            <li key={c.id}>
+              <Link href={`/directions/${c.slug}`} tabIndex={-1}>
+                {c.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </div>
   );
 }

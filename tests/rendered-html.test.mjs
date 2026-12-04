@@ -1,0 +1,261 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { access, readFile } from "node:fs/promises";
+import test, { after, before } from "node:test";
+
+const templateRoot = new URL("../", import.meta.url);
+const PORT = Number(process.env.TEST_PORT ?? 3457);
+const BASE = `http://127.0.0.1:${PORT}`;
+
+let server;
+
+/** Boots the real Next server once so both static and dynamic routes are exercised. */
+before(async () => {
+  server = spawn("node", ["node_modules/next/dist/bin/next", "start", "--port", String(PORT)], {
+    cwd: new URL("../", import.meta.url),
+    env: { ...process.env, NODE_ENV: "production" },
+    stdio: "ignore",
+  });
+
+  const deadline = Date.now() + 60_000;
+  for (;;) {
+    try {
+      const probe = await fetch(`${BASE}/`, { headers: { accept: "text/html" } });
+      if (probe.ok) return;
+    } catch {
+      // not listening yet
+    }
+    if (Date.now() > deadline) throw new Error(`Next did not start on ${BASE}. Run \`npm run build\` first.`);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+});
+
+after(() => {
+  server?.kill("SIGTERM");
+});
+
+function render(path = "/") {
+  return fetch(`${BASE}${path}`, { headers: { accept: "text/html" } });
+}
+
+test("the request API rejects a null JSON body without a server error", async () => {
+  const response = await fetch(`${BASE}/api/requests`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "null",
+  });
+  assert.equal(response.status, 400);
+  assert.ok((await response.json()).error);
+});
+
+test("renders Seven Hills digital transformation services", async () => {
+  const response = await render();
+  assert.equal(response.status, 200);
+
+  const html = await response.text();
+  assert.match(html, /1С и бизнес-автоматизация/);
+  assert.match(html, /Веб-системы и цифровые продукты/);
+  assert.match(html, /AI-системы и данные/);
+  assert.match(html, /Инфраструктура и ЦОД/);
+  assert.match(html, /Поставка оборудования и ПО/);
+  assert.match(html, /Поддержка 24\/7/);
+});
+
+test("opens a dedicated direction page from every homepage direction card", async () => {
+  const html = await (await render("/")).text();
+
+  for (const slug of [
+    "business-automation",
+    "digital-products",
+    "ai-data",
+    "security",
+    "infrastructure",
+    "supply",
+  ]) {
+    assert.match(html, new RegExp(`href="/directions/${slug}"`));
+  }
+
+  const detail = await render("/directions/business-automation");
+  assert.equal(detail.status, 200);
+  assert.match(await detail.text(), /Системы, в которых бизнес работает точно\./);
+});
+
+test("ships the Next client router so catalogue links navigate without a reload", async () => {
+  // The vinext build had no working client router, so every link was a full
+  // document load through a hand-rolled anchor component.
+  const [home, direction] = await Promise.all([
+    render("/"),
+    render("/directions/business-automation"),
+  ]);
+
+  assert.equal(home.status, 200);
+  assert.equal(direction.status, 200);
+
+  const homeHtml = await home.text();
+  assert.match(homeHtml, /\/_next\/static\//);
+
+  const shell = await readFile(new URL("../src/site/components/subpage-shell.tsx", import.meta.url), "utf8");
+  const header = await readFile(new URL("../src/components/site/SiteHeader.tsx", import.meta.url), "utf8");
+  for (const source of [shell, header]) {
+    assert.match(source, /from "next\/link"/);
+    assert.doesNotMatch(source, /native-link/);
+  }
+});
+
+test("renders the landing home: hero, directions with photographs, theme control and the request form", async () => {
+  const html = await (await render()).text();
+  // The globe hero, its heading and the two actions are server-rendered text.
+  assert.match(html, /Системный интегратор · с 2005 года/);
+  assert.match(html, /Обсудить задачу/);
+  for (const photo of ["automation", "web-product", "ai-data", "security", "infrastructure", "supply"]) {
+    assert.match(html, new RegExp(`${photo}\\.webp`));
+  }
+  // The trust block, the three countries and the contact band.
+  assert.match(html, /id="trust"/);
+  assert.match(html, /id="world"/);
+  assert.match(html, /id="contact"/);
+  assert.match(html, /aria-label="Включить (тёмную|светлую) тему"/);
+  // The old kz homepage is gone, not hidden.
+  assert.doesNotMatch(html, /hero-journey|site-experience|case-automation\.webp/);
+});
+
+test("keeps the starter preview removed and uses the finished site metadata", async () => {
+  const [layout, packageJson] = await Promise.all([
+    readFile(new URL("../src/app/(classic)/layout.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../package.json", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(layout, /Seven Hills/);
+  assert.match(layout, /og\.jpg/);
+  assert.doesNotMatch(layout, /codex-preview|_sites-preview/);
+  assert.doesNotMatch(packageJson, /react-loading-skeleton/);
+  await assert.rejects(access(new URL("src/site/_sites-preview", templateRoot)));
+});
+
+test("uses distinct editorial subjects across service cards and cases", async () => {
+  const content = await readFile(new URL("../src/site/site-content.ts", import.meta.url), "utf8");
+  for (const name of ["automation", "web-product", "ai-data", "security", "infrastructure", "supply", "case-automation", "case-ai", "case-infrastructure"]) {
+    assert.ok(content.includes(`/images/editorial/${name}.webp`));
+    await access(new URL(`../public/images/editorial/${name}.webp`, import.meta.url));
+  }
+  const html = await (await render()).text();
+  assert.doesNotMatch(html, /cine-hud|cine-focus|hero-video|case-hall|hero-curtain|hero-flare/);
+});
+
+test("an unknown catalog slug is a real 404, not a 200 with an empty shell", async () => {
+  // Both pages used to render on the client: they answered 200 with a
+  // placeholder and only became "not found" once the CMS lookup resolved, so a
+  // crawler recorded every mistyped URL as a live page.
+  //
+  // An unknown slug is looked up in the CMS. With the database up that is a
+  // 404; with it down the answer is not known, and it is an error — a 404
+  // would be cached and could drop a real page from search, a 5xx is retried.
+  // Either way, never a 200.
+  const databaseUp = (await fetch(`${BASE}/api/health`)).status === 200;
+  for (const path of ["/directions/nope", "/solutions/nope", "/directions/%20"]) {
+    const response = await render(path);
+    if (databaseUp) assert.equal(response.status, 404, `${path} answered ${response.status}`);
+    else assert.ok(response.status >= 500, `${path} answered ${response.status} without a database`);
+  }
+
+  // Real slugs must not have been caught by the same change.
+  for (const path of ["/directions/business-automation", "/directions/supply", "/solutions/vds-vps"]) {
+    const response = await render(path);
+    assert.equal(response.status, 200, `${path} answered ${response.status}`);
+  }
+});
+
+test("the 404 response carries the branded page, not an empty body", async (t) => {
+  // An unknown CMS slug only reads as 404 when the database can say so.
+  if ((await fetch(`${BASE}/api/health`)).status !== 200) {
+    t.diagnostic("no database: the CMS lookup is an error, see the test above; checking the unmatched route only");
+  }
+  const response = await render("/directions/nope");
+  const body = response.status === 404 ? await response.text() : "";
+
+  // Next 16 delivers a notFound() thrown inside a rendered segment as a flight
+  // payload rather than server-rendered HTML — dropping generateStaticParams
+  // and adding segment-level not-found boundaries both leave that unchanged.
+  // The 404 status is what decides indexing, and the content is in the
+  // response either way, so assert on the payload rather than on markup.
+  if (body) {
+    assert.match(body, /Такой страницы/);
+    for (const href of ["/directions", "/solutions", "/contacts"]) {
+      assert.ok(body.includes(href), `404 does not link to ${href}`);
+    }
+  }
+
+  // A route matching nothing at all does server-render, and must keep doing so.
+  const unmatched = await render("/totally-unknown-path");
+  assert.equal(unmatched.status, 404);
+  const html = (await unmatched.text()).replace(/<script[^>]*>[\s\S]*?<\/script>/g, "");
+  assert.match(html, /Такой страницы/);
+  assert.match(html, /<header\b/);
+});
+
+test("the catalog pages read the database directly, not their own API", async () => {
+  for (const file of ["src/app/(site)/directions/[slug]/page.tsx", "src/app/(site)/solutions/[slug]/page.tsx"]) {
+    const source = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
+    // A server component fetching its own route needs an absolute origin, pays
+    // a second round trip, and turns a database outage into a fetch failure.
+    assert.doesNotMatch(source, /fetch\(/, `${file} still fetches over HTTP`);
+    assert.doesNotMatch(source, /"use client"/, `${file} is still a client component`);
+    assert.match(source, /publishedEntry/, `${file} does not use the shared reader`);
+    assert.match(source, /notFound\(\)/, `${file} does not answer 404`);
+    assert.match(source, /generateStaticParams/, `${file} does not prerender its known slugs`);
+  }
+
+  // The API and the pages must not drift apart on what "published" means.
+  const api = await readFile(new URL("../src/app/api/content/route.ts", import.meta.url), "utf8");
+  assert.match(api, /from "\.\.\/\.\.\/\.\.\/site\/cms-content"/);
+  const reader = await readFile(new URL("../src/site/cms-content.ts", import.meta.url), "utf8");
+  assert.match(reader, /status = 'published'/);
+  // One entry: an outage is an error, so its 404 is never cached for a page
+  // that exists. Lists: an outage reads as no CMS entries — the page still
+  // renders, and the build, which has no database, still succeeds.
+  assert.match(reader, /cannot read \$\{collection\}\/\$\{slug\}`, error\);\s*throw error;/);
+  assert.equal((reader.match(/cannot list \$\{collection\}`, error\);\s*return \[\];/g) ?? []).length, 2);
+})
+
+
+test("direction pages explain their work rather than just technology tags", async () => {
+  const scopes = {
+    "business-automation": "Обследование бизнес-процессов",
+    "digital-products": "Личные кабинеты и корпоративные порталы",
+    "ai-data": "Подготовка и объединение данных",
+    "security": "Аудит информационной безопасности",
+    "infrastructure": "Проектирование сетей и ЦОД",
+    "supply": "Подбор оборудования и лицензий",
+  };
+  for (const [slug, scope] of Object.entries(scopes)) {
+    const response = await render(`/directions/${slug}`);
+    assert.equal(response.status, 200);
+    const html = (await response.text()).replace(/<script[^>]*>[\s\S]*?<\/script>/g, "");
+    assert.ok(html.includes(scope), `${slug} is missing its scope`);
+    assert.match(html, /Результат/);
+    assert.match(html, /href="\/request"/);
+  }
+});
+
+test("the catalogue includes a filter for services alongside hardware and software", async () => {
+  const html = (await (await render("/solutions")).text()).replace(/<script[^>]*>[\s\S]*?<\/script>/g, "");
+  assert.match(html, /<button[^>]*>Сервис<\/button>/);
+  assert.match(html, /href="\/solutions\/it-service-management"/);
+});
+
+test("old sevenhills.kz product addresses redirect permanently to the new product pages", async () => {
+  const response = await fetch(`${BASE}/products/csg`, { redirect: "manual" });
+  assert.equal(response.status, 308);
+  assert.equal(new URL(response.headers.get("location"), BASE).pathname, "/solutions/computers-accessories");
+  const pdf = await fetch(`${BASE}/catalog/docs/seven-hills-sh-series-datasheet.pdf`, { method: "HEAD" });
+  assert.equal(pdf.status, 200);
+});
+
+test("the computers page carries the product lines, photos and the datasheet", async () => {
+  const html = await (await render("/solutions/computers-accessories")).text();
+  for (const line of ["SEVEN HILLS серии SH50", "Моноблоки SEVEN HILLS серии SH50", "Ноутбуки SEVEN HILLS серии SH70", "Trust Loader"]) assert.ok(html.includes(line), line);
+  assert.match(html, /href="\/catalog\/docs\/seven-hills-sh-series-datasheet\.pdf"/);
+  assert.match(html, /_next\/image\?url=%2Fcatalog%2Fsh70-laptop\.webp/);
+  const specs = await (await render("/solutions/sh300-qct")).text();
+  assert.match(specs, /Intel Core i5-14500 vPro/);
+});

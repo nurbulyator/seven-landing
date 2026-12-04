@@ -1,0 +1,34 @@
+{
+  "name": "seven-hills-promo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Промо-ролик Seven Hills of Kazakhstan (Remotion + three)",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render PromoLight out/seven-hills-promo-light-1080p60.mp4",
+    "render:vertical": "remotion render PromoLightVertical out/seven-hills-promo-light-vertical-1080x1920p60.mp4",
+    "render:dark": "remotion render Promo out/seven-hills-promo-dark-1080p60.mp4",
+    "render:dark-vertical": "remotion render PromoVertical out/seven-hills-promo-dark-vertical-1080x1920p60.mp4",
+    "render:all": "npm run render && npm run render:vertical && npm run render:dark && npm run render:dark-vertical",
+    "still": "remotion still",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@react-three/fiber": "9.8.2",
+    "@react-three/postprocessing": "^3.2.2",
+    "@remotion/cli": "4.0.548",
+    "@remotion/google-fonts": "4.0.548",
+    "@remotion/three": "4.0.548",
+    "@remotion/transitions": "4.0.548",
+    "postprocessing": "^6.39.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "remotion": "4.0.548",
+    "three": "0.181.2"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/three": "0.181.0",
+    "typescript": "^5"
+  }
+}

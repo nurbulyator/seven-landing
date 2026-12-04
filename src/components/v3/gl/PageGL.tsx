@@ -29,8 +29,11 @@ import {
 
 // birth — кадры «рождения» финального знака (плоская «7» выдавливается в объём), если есть
 export type SeqEntry = { el: HTMLElement; frames: HTMLImageElement[]; initial: number; birth?: HTMLImageElement[] };
-/** delay — доля шкалы полёта, с которой карточка начинает двигаться (/v8: когда лента дошла до угла ролика). */
-export type MorphEntry = { a: HTMLElement; b: HTMLElement; video: HTMLVideoElement; dip: string; delay?: number };
+/**
+ * delay — доля шкалы полёта, с которой карточка начинает двигаться (/v8: когда лента дошла до угла ролика).
+ * manual — воспроизведением управляет сам компонент (/v8: промо-ролик), слой не запускает видео.
+ */
+export type MorphEntry = { a: HTMLElement; b: HTMLElement; video: HTMLVideoElement; dip: string; delay?: number; manual?: boolean };
 
 type Registry = {
   seq(entry: SeqEntry): () => void;
@@ -848,7 +851,7 @@ export function PageGL({ ribbon: steps, children }: { ribbon: RibbonStep[]; chil
         }
         const v = m.entry.video;
         if (v.videoWidth) u.uTexSize.value.set(v.videoWidth, v.videoHeight);
-        if (v.paused && v.readyState >= 2) v.play().catch(() => {});
+        if (!m.entry.manual && v.paused && v.readyState >= 2) v.play().catch(() => {});
       }
 
       if (relief.visible) {

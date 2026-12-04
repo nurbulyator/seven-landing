@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { SEVEN_PATH, WORDMARK_PATHS } from "@/components/Logo";
+import { withBasePath } from "@/site/site-origin";
 
 /**
  * Частицы сцены глобуса /v7: те же облака точек продуктов, что в «Своих продуктах» (public/v5/products.bin,
@@ -190,7 +191,7 @@ export function createTourMaterial() {
 
 /** Геометрия частиц: облака семи продуктов из products.bin + место каждой точки в логотипе. */
 export async function loadTourGeometry(signal: AbortSignal) {
-  const res = await fetch("/v5/products.bin", { signal });
+  const res = await fetch(withBasePath("/v5/products.bin"), { signal });
   if (!res.ok) throw new Error(`products.bin: ${res.status}`);
   const data = await res.arrayBuffer();
   const [n, s] = new Uint32Array(data, 0, 2);
