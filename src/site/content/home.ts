@@ -33,7 +33,7 @@ export type HomeContent = {
   pictures?: Readonly<Record<string, string>>;
   header: {
     /** Menu, in the order of the links in the header; where each leads is in code. */
-    nav: readonly [string, string, string, string, string];
+    nav: readonly [string, string, string, string, string, string];
     cta: string;
   };
   hero: {
@@ -114,7 +114,7 @@ export type HomeContent = {
 
 export const homeContent: HomeContent = {
   header: {
-    nav: ["Направления", "Решения", "Компания", "Новости", "Контакты"],
+    nav: ["Направления", "Решения", "Продукты", "Компания", "Новости", "Контакты"],
     cta: "Связаться",
   },
   hero: {

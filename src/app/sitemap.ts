@@ -43,7 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: entry.collection === "insight" ? .6 : .65,
     }];
   });
-  const pages = ["", "/directions", "/solutions", "/company", "/insights", "/partnership", "/careers", "/contacts", "/support", "/request", "/privacy"];
+  const pages = ["", "/directions", "/solutions", "/products", "/company", "/insights", "/partnership", "/careers", "/contacts", "/support", "/request", "/privacy"];
   return [
     ...pages.map((path) => ({ url: `${base}${path}`, changeFrequency: path === "" ? "weekly" as const : "monthly" as const, priority: path === "" ? 1 : .7 })),
     ...solutions.map((entry) => ({ url: `${base}/directions/${entry.slug}`, changeFrequency: "monthly" as const, priority: .75 })),

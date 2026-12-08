@@ -8,10 +8,22 @@ import { useHomeContent } from "@/components/home/HomeContent";
 import { Logo } from "@/components/Logo";
 import SpecularButton from "@/components/reactbits/SpecularButton";
 import { ThemeToggle, useTheme } from "@/components/ThemeToggle";
-import { menuHrefs } from "@/components/site/nav";
+import { menuHrefs, productCategories } from "@/components/site/nav";
 import { scrollToSection } from "@/lib/scroll";
 import { useSiteContacts } from "@/site/components/site-contacts";
+import { catalogSolutions } from "@/site/catalog-content.js";
 import { phoneHref } from "@/site/lib/site-contacts";
+
+type CatalogItem = { slug: string; title: string; category: string };
+
+/** Продукты в выпадающем списке пункта «Продукты»: по колонке на категорию, в порядке каталога. */
+const productMenu = productCategories.map((category) => ({
+  title: category === "Оборудование" ? "Оборудование" : "Программные продукты",
+  items: (catalogSolutions as CatalogItem[]).filter((item) => item.category === category),
+}));
+
+/** Страница продукта живёт по адресу каталога /solutions/…, но в меню относится к «Продуктам». */
+const productPaths = new Set(productMenu.flatMap((group) => group.items.map((item) => `/solutions/${item.slug}`)));
 
 /** Линия шапки по вертикали: если под ней «ночной» блок, шапка переходит на тёмные токены. */
 const PROBE_Y = 34;
@@ -76,7 +88,8 @@ export function SiteHeader() {
   };
 
   const links = menuHrefs.map((href, i) => ({ href, label: header.nav[i] }));
-  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const onProduct = productPaths.has(pathname);
+  const isActive = (href: string) => (onProduct ? href === "/products" : pathname === href || pathname.startsWith(`${href}/`));
 
   return (
     <header data-theme={night ? "dark" : undefined} className="pointer-events-none fixed inset-x-0 top-0 z-50">
@@ -90,16 +103,51 @@ export function SiteHeader() {
         </Link>
         <div className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-(--glass) p-1 backdrop-blur-xl transition-colors duration-500">
           <nav aria-label="Основное меню" className="hidden items-center lg:flex">
-            {links.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                aria-current={isActive(l.href) ? "page" : undefined}
-                className="rounded-full px-3.5 py-1.5 text-[0.84rem] text-fg/75 transition-colors hover:bg-fg/8 hover:text-fg aria-[current=page]:bg-fg/8 aria-[current=page]:text-fg"
-              >
-                {l.label}
-              </Link>
-            ))}
+            {links.map((l) => {
+              const link = (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  aria-current={isActive(l.href) ? "page" : undefined}
+                  className="block rounded-full px-3.5 py-1.5 text-[0.84rem] text-fg/75 transition-colors group-hover:bg-fg/8 group-hover:text-fg hover:bg-fg/8 hover:text-fg aria-[current=page]:bg-fg/8 aria-[current=page]:text-fg"
+                >
+                  {l.label}
+                </Link>
+              );
+              if (l.href !== "/products") return link;
+              // «Продукты» раскрывают список продуктов при наведении и при фокусе с клавиатуры, как на старом sevenhills.kz
+              return (
+                <div key={l.href} className="group relative">
+                  {link}
+                  <div className="invisible absolute top-full left-1/2 -translate-x-1/2 pt-3 opacity-0 transition-[opacity,visibility] duration-200 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+                    <div className="grid w-[36rem] grid-cols-[1fr_1.35fr] gap-6 rounded-[1.5rem] border border-line bg-card p-6 text-fg shadow-[0_30px_80px_-30px_var(--shadow)]">
+                      {productMenu.map((group) => (
+                        <div key={group.title}>
+                          <p className="px-2 text-[0.78rem] font-medium text-accent-ink dark:text-accent">{group.title}</p>
+                          <ul className="mt-2 grid">
+                            {group.items.map((item) => (
+                              <li key={item.slug}>
+                                <Link
+                                  href={`/solutions/${item.slug}`}
+                                  aria-current={pathname === `/solutions/${item.slug}` ? "page" : undefined}
+                                  className="block rounded-xl px-2 py-1.5 text-[0.88rem] leading-snug text-fg/75 transition-colors hover:bg-fg/6 hover:text-fg aria-[current=page]:text-accent-ink"
+                                >
+                                  {item.title}
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                      <Link href="/products" className="col-span-2 flex items-center justify-between border-t border-line px-2 pt-4 text-[0.88rem] font-medium text-fg/80 hover:text-fg">
+                        Все продукты
+                        <span aria-hidden className="text-accent">→</span>
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </nav>
           <a href={phoneHref(phone)} className="hidden px-2 text-[0.84rem] whitespace-nowrap text-fg/75 hover:text-fg xl:block">
             {phone}

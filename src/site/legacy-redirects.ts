@@ -18,7 +18,9 @@ export const legacyRedirects: { source: string; destination: string }[] = [
   { source: "/products/hex-rays", destination: "/solutions/hex-rays" },
   { source: "/products/smartcommand", destination: "/solutions/smartcommand" },
   { source: "/products/rfid_control", destination: "/solutions/rfid-control" },
-  { source: "/products/:path*", destination: "/solutions" },
+  { source: "/products/osiris", destination: "/solutions/osiris" },
+  // `:path+`, не `:path*`: сам /products — страница продуктов нового сайта, её правило не трогает.
+  { source: "/products/:path+", destination: "/products" },
   { source: "/services/it_service_management", destination: "/solutions/it-service-management" },
   { source: "/services/vds_vps", destination: "/solutions/vds-vps" },
   { source: "/services/hardware_and_software", destination: "/solutions/hardware-and-software" },
