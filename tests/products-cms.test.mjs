@@ -109,7 +109,9 @@ test("the site reads the product pages from the CMS, and the CMS edits them with
   assert.match(live, /readOverrides\("products", "ru"\)/);
   assert.match(live, /readCatalogue\("products"\)/);
   assert.match(await read("src/app/(site)/solutions/[slug]/page.tsx"), /await getLiveProduct\(slug\)/);
-  assert.match(await read("src/app/(site)/solutions/page.tsx"), /getLiveProducts\(\)/);
+  assert.match(await read("src/app/(site)/solutions/page.tsx"), /shippedCatalogEntries\(\)/);
+  assert.match(await read("src/app/(site)/products/page.tsx"), /shippedCatalogEntries\(\)/);
+  assert.match(await read("src/app/(site)/solutions/catalog-entries.ts"), /getLiveProducts\(\)/);
   assert.match(await read("src/app/(site)/directions/[slug]/page.tsx"), /getLiveProducts\(\)/);
 
   const registry = await read("src/site/sections/registry.ts");

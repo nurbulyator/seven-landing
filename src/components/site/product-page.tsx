@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { productCategories } from "@/components/site/nav";
 import { ButtonLink, ListCard, PageShell, Section, Split, TextCard } from "@/components/site/page-kit";
 import { ContactLines, DocLinks, ProductBlocks, ProductCover, ProductNote } from "@/components/site/product-blocks";
 import type { ProductContent } from "@/site/content/products";
@@ -13,8 +14,11 @@ import type { ProductContent } from "@/site/content/products";
  */
 export function ProductPageView({ page, category, direction, children }: { page: ProductContent; category: string; direction: string; children?: ReactNode }) {
   const docs = page.docs?.length ? page.docs : undefined;
+  // оборудование и собственное ПО — раздел «Продукты», услуги — «Решения»
+  const product = (productCategories as readonly string[]).includes(category);
+  const back = product ? { href: "/products", label: "Все продукты" } : { href: "/solutions", label: "Все решения" };
   return (
-    <PageShell eyebrow={`${category} · ${direction}`} title={page.title} lead={page.lead || undefined} back={{ href: "/solutions", label: "Все решения" }}>
+    <PageShell eyebrow={`${category} · ${direction}`} title={page.title} lead={page.lead || undefined} back={back}>
       {children}
       {page.cover ? (
         <div data-cms-block="cover">
