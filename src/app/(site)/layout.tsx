@@ -6,7 +6,7 @@ import { SiteContactsProvider } from "@/site/components/site-contacts";
 import { YandexMetrika } from "@/site/components/yandex-metrika";
 import { getLiveHomeContent } from "@/site/content/live";
 import { SITE_NAME } from "@/site/lib/page-metadata";
-import { siteOrigin } from "@/site/site-origin";
+import { indexingAllowed, siteOrigin } from "@/site/site-origin";
 import { readSiteContacts } from "@/site/site-settings";
 
 import "../globals.css";
@@ -33,6 +33,7 @@ export function generateMetadata(): Metadata {
     title,
     description,
     metadataBase: new URL(siteOrigin),
+    robots: indexingAllowed ? undefined : { index: false, follow: false },
     openGraph: {
       title,
       description,

@@ -24,6 +24,23 @@ function resolveOrigin(): string {
 export const siteOrigin = resolveOrigin();
 
 /**
+ * Whether search engines may index the site. A test stand must not: it would compete with the
+ * real site in search results. Decided from the origin, so no deploy needs a separate switch —
+ * an address with an explicit port (demo.sevenhills.kz:8443), localhost, or a host whose first
+ * label is demo, staging, stage, dev, test or preview is a stand and gets "noindex".
+ * Like the origin itself, decided at build time.
+ */
+export function indexingAllowedFor(origin: string): boolean {
+  const url = new URL(origin);
+  if (url.port) return false;
+  const host = url.hostname;
+  if (host === "localhost" || host === "127.0.0.1" || host.endsWith(".localhost") || host.endsWith(".test")) return false;
+  return !/^(demo|staging|stage|dev|test|preview)[.-]/.test(host);
+}
+
+export const indexingAllowed = indexingAllowedFor(siteOrigin);
+
+/**
  * The sub-path the site is served under: "/site" when NEXT_PUBLIC_SITE_URL is
  * https://demo.sevenhills.kz:8443/site, "" at the root of a domain. It is
  * next.config's `basePath` and comes from the same variable, so the two

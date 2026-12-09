@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
 import { SEVEN_PATH, WORDMARK_PATHS } from "@/components/Logo";
+import { RIBBON_SOFT_MIX } from "@/components/home/heroVariant";
 import { useTheme } from "@/components/ThemeToggle";
 import { StarField } from "@/components/v3/StarField";
 import { LOGO_BOX, WORDMARK_SHIFT } from "@/components/v7/tourParticles";
@@ -966,7 +967,10 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
         camera.position,
         (f) => 0.4 + 0.6 * smooth(fLeg - 0.03, fLeg + 0.05, f),
       );
-      band.mesh.visible = true;
+      // временный переключатель первого экрана (<html data-ribbon>), как у ленты страницы
+      const ribbonMode = document.documentElement.dataset.ribbon;
+      band.setMix(ribbonMode === "soft" ? RIBBON_SOFT_MIX : 1);
+      band.mesh.visible = ribbonMode !== "off";
     };
 
     const tick = (now: number) => {
@@ -1108,11 +1112,11 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
     >
       {dark && (starfield ?? <StarField />)}
       {backdrop}
-      <canvas ref={canvasRef} aria-hidden className="absolute inset-0 h-full w-full" />
+      <canvas ref={canvasRef} aria-hidden className="hero-fade absolute inset-0 h-full w-full" />
       {/* подложка под надписями первого экрана (они внизу слева) */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,rgb(var(--veil)/0.92)_0%,rgb(var(--veil)/0.55)_38%,transparent_62%)] lg:bg-[linear-gradient(20deg,rgb(var(--veil)/0.92)_0%,rgb(var(--veil)/0.5)_35%,transparent_58%)]"
+        className="hero-fade pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,rgb(var(--veil)/0.92)_0%,rgb(var(--veil)/0.55)_38%,transparent_62%)] lg:bg-[linear-gradient(20deg,rgb(var(--veil)/0.92)_0%,rgb(var(--veil)/0.5)_35%,transparent_58%)]"
       />
 
       {/* логотип над Казахстаном: место задаёт layout, проявляет волна (маска-круг из Астаны) */}

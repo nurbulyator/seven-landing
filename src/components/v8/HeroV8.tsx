@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 
 import { Lines, useHomeContent } from "@/components/home/HomeContent";
+import { HeroVariantSwitch } from "@/components/home/HeroVariantSwitch";
 import SpecularButton from "@/components/reactbits/SpecularButton";
 import { useTheme } from "@/components/ThemeToggle";
 import { AtmosphereV8 } from "@/components/v8/AtmosphereV8";
@@ -16,17 +17,18 @@ const HeroGlobeV8 = dynamic(() => import("@/components/v8/HeroGlobeV8").then((m)
  * Первый экран /v8 — вариант «Глобус» из /v7 без переключателей «Версия» и «Фон» и без облёта
  * продуктов: глобус → Казахстан и 20 огоньков областей → логотип; продукты — плашкой справа вверху.
  * С прокруткой камера отъезжает, нить спиралью сматывается с шара и уходит к ролику (ribbonRouteV8).
- * Карточка в теме сайта: светлая в светлой, тёмная в тёмной. Кнопки «Specular Button».
+ * Без рамки: экран лежит на общем фоне страницы; фон и ленту пока выбирают переключателем
+ * (HeroVariantSwitch, временно). Кнопки «Specular Button».
  */
 export function HeroV8() {
   const dark = useTheme() === "dark";
   const { hero } = useHomeContent();
   return (
-    <section id="top" className="relative px-2.5 pt-[4.25rem] sm:px-4">
-      <div
-        data-ribbon="hero"
-        className="relative h-[calc(100svh-5.75rem)] min-h-[34rem] overflow-hidden rounded-[2rem] bg-(image:--canvas)"
-      >
+    <section id="top" data-hero className="relative pt-[4.25rem]">
+      {/* фон первого экрана — во всю ширину, без рамки, от верха окна до полосы «листайте» */}
+      <div aria-hidden className="hero-backdrop" />
+      <HeroVariantSwitch />
+      <div data-ribbon="hero" className="relative h-[calc(100svh-5.75rem)] min-h-[34rem] overflow-hidden">
         <HeroGlobeV8 backdrop={<AtmosphereV8 zone="hero" darkOff />} starfield={<StarsV8 zone="hero" />} />
 
         <div className="pointer-events-none relative z-10 flex h-full flex-col justify-end p-6 text-fg sm:p-10 lg:p-14">
@@ -75,7 +77,7 @@ export function HeroV8() {
         </div>
       </div>
 
-      <div aria-hidden className="flex items-center justify-between px-1 py-3 text-[0.72rem] font-medium tracking-[0.08em] text-muted uppercase">
+      <div aria-hidden className="relative flex items-center justify-between px-3.5 py-3 text-[0.72rem] sm:px-5 font-medium tracking-[0.08em] text-muted uppercase">
         <span>+</span>
         <span className="hidden sm:inline">+</span>
         <span>{hero.scroll}</span>

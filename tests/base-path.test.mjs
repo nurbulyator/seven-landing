@@ -63,3 +63,17 @@ test("addresses Next does not prefix by itself go through withBasePath", async (
   assert.match(await read("src/app/(classic)/layout.tsx"), /preload\(fontUrl\(face\)/);
   assert.match(await read("src/site/lib/auth.ts"), /path: basePath \|\| "\/"/);
 });
+
+test("a test stand is closed to search engines, the real site is not", async () => {
+  const { indexingAllowedFor, indexingAllowed } = await load("https://demo.sevenhills.kz:8443/site", "noindex");
+  assert.equal(indexingAllowed, false);
+  for (const origin of ["https://demo.sevenhills.kz:8443/site", "http://localhost:3000", "https://staging.7hills.kz", "https://dev-site.sevenhills.kz", "https://preview.7hills.cz"]) {
+    assert.equal(indexingAllowedFor(origin), false, origin);
+  }
+  for (const origin of ["https://sevenhills.kz", "https://www.sevenhills.kz", "https://7hills.ae", "https://developers.sevenhills.kz"]) {
+    assert.equal(indexingAllowedFor(origin), true, origin);
+  }
+  for (const layout of ["src/app/(site)/layout.tsx", "src/app/(classic)/layout.tsx", "src/app/(intl)/layout.tsx"]) {
+    assert.match(await read(layout), /robots: indexingAllowed \? undefined : \{ index: false, follow: false \}/, layout);
+  }
+});

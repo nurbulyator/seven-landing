@@ -3,7 +3,7 @@ import { Noto_Sans_Arabic, Onest } from "next/font/google";
 
 import { EnvironmentScript } from "@/site/components/environment-script";
 import { YandexMetrika } from "@/site/components/yandex-metrika";
-import { siteOrigin } from "@/site/site-origin";
+import { indexingAllowed, siteOrigin } from "@/site/site-origin";
 
 import "../globals.css";
 
@@ -21,7 +21,10 @@ const arabic = Noto_Sans_Arabic({ variable: "--font-arabic", subsets: ["arabic"]
 
 export const revalidate = 300;
 
-export const metadata: Metadata = { metadataBase: new URL(siteOrigin) };
+export const metadata: Metadata = {
+  metadataBase: new URL(siteOrigin),
+  robots: indexingAllowed ? undefined : { index: false, follow: false },
+};
 
 export const viewport: Viewport = {
   themeColor: [

@@ -7,7 +7,7 @@ import { ThemeScript } from "../../site/components/theme";
 import { YandexMetrika } from "../../site/components/yandex-metrika";
 import { fontFaceCss, fontUrl } from "../../site/fonts";
 import { SITE_NAME } from "../../site/lib/page-metadata";
-import { siteOrigin } from "../../site/site-origin";
+import { indexingAllowed, siteOrigin } from "../../site/site-origin";
 import { readSiteContacts } from "../../site/site-settings";
 import "./styles/globals.css";
 import "./styles/illustrated-design.css";
@@ -39,6 +39,7 @@ export function generateMetadata(): Metadata {
     description:
       "1С, веб-системы, AI, безопасность, инфраструктура и поставки — единая команда для сложных задач.",
     metadataBase: new URL(siteOrigin),
+    robots: indexingAllowed ? undefined : { index: false, follow: false },
     openGraph: {
       title: "Seven Hills — Цифровые системы. Полная ответственность.",
       description:
