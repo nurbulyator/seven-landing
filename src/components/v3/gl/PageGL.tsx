@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 
+import { RIBBON_SOFT_MIX } from "@/components/home/heroVariant";
 import {
   buildRibbon,
   SEVEN_FRAME_STROKE,
@@ -601,6 +602,10 @@ export function PageGL({ ribbon: steps, children }: { ribbon: RibbonStep[]; chil
           ribbon.setStyle("band");
           appliedStyle = "band";
         }
+        // временный переключатель первого экрана (<html data-ribbon>): «прозрачнее» или «убрать»
+        const ribbonMode = root.dataset.ribbon;
+        ribbon.setMix(ribbonMode === "soft" ? RIBBON_SOFT_MIX : 1);
+        ribbonGroup.visible = ribbonMode !== "off";
         const u = ribbon.mesh.material.uniforms;
         u.uReveal.value = hold ? finReveal : 0;
         u.uFlatten.value = hold ? finFlatten : 0;
@@ -657,7 +662,7 @@ export function PageGL({ ribbon: steps, children }: { ribbon: RibbonStep[]; chil
       // рельеф считаем, только пока полотно на экране и под ним есть лента
       const sheetEl = document.querySelector<HTMLElement>("[data-sheet]");
       const sheetRect = sheetEl?.getBoundingClientRect();
-      relief.visible = !!(ribbon?.ridge && sheetRect && sheetRect.bottom > 0 && sheetRect.top < vh);
+      relief.visible = !!(ribbon?.ridge && ribbonGroup.visible && sheetRect && sheetRect.bottom > 0 && sheetRect.top < vh);
 
       // ── строки, которые съезжают вбок (как заголовки у lusion) ──
       document.querySelectorAll<HTMLElement>("[data-shift]").forEach((el) => {

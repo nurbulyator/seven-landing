@@ -50,7 +50,9 @@ test("keeps all three editorial feeds and career content CMS-ready", async () =>
   ]);
   assert.match(insights, /Изменения версий/);
   assert.match(insights, /Изменения законодательства/);
-  assert.match(careers, /publishedListing\("career"\)/, "vacancies are rendered on the server");
+  // «Карьера» — без списка вакансий, только приглашение связаться
+  assert.doesNotMatch(careers, /publishedListing\("career"\)/, "the careers page lists no vacancies");
+  assert.match(careers, /<EmailLink/, "the careers page invites candidates to write");
 });
 
 test("the content seed fills the site without overwriting the editors' work", async () => {

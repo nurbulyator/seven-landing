@@ -269,6 +269,15 @@ docker compose exec minio mc mirror local/seven-hills-media /data/backup
   ничего не меняется.
 - **Стенд закрыт от поисковиков** заголовком `X-Robots-Tag: noindex` в nginx,
   чтобы не конкурировать с `sevenhills.kz`. Для боевого домена его нужно убрать.
+  Вдобавок само приложение ставит `<meta name="robots" content="noindex">`, если
+  `NEXT_PUBLIC_SITE_URL` похож на стенд: адрес с портом, localhost или поддомен
+  demo/staging/stage/dev/test/preview (`indexingAllowedFor` в `src/site/site-origin.ts`).
+  robots.txt при этом не закрывает страницы: иначе поисковик не увидит noindex.
+- **Уведомления о заявках** включаются переменными в `.env` (см. `.env.example`):
+  Telegram — `TELEGRAM_BOT_TOKEN` и `TELEGRAM_CHAT_ID`; почта — `SMTP_HOST`,
+  `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `REQUEST_NOTIFY_EMAIL_TO`. Без них заявки
+  только сохраняются в CMS. Переменные читаются при запуске: после правки `.env`
+  достаточно `cd /opt/seven-hills-site && docker compose up -d app`.
 - **Ограничение попыток входа в приложении — best-effort** в памяти процесса;
   настоящий лимит ставится на nginx.
 - **Консоль MinIO** — только через туннель: `ssh -L 3231:127.0.0.1:3231 …`.

@@ -21,6 +21,8 @@ export type GlobeRibbon = {
     eye: THREE.Vector3,
     face: (f: number) => number,
   ): void;
+  /** общая непрозрачность полосы, 0…1 */
+  setMix(k: number): void;
   dispose(): void;
 };
 
@@ -38,6 +40,7 @@ const vertex = /* glsl */ `
 const fragment = /* glsl */ `
   uniform float uHead;
   uniform float uTail;
+  uniform float uMix;
   varying float vS;
   varying vec3 vN;
   vec3 tealRamp(float l) {
@@ -51,7 +54,7 @@ const fragment = /* glsl */ `
     vec3 L = normalize(vec3(-0.45, 0.65, 0.62));
     float diff = max(dot(n, L), 0.0);
     float spec = pow(max(dot(n, normalize(L + vec3(0.0, 0.0, 1.0))), 0.0), 48.0);
-    gl_FragColor = vec4(tealRamp(0.2 + 0.75 * diff) + spec * 0.25, 1.0);
+    gl_FragColor = vec4(tealRamp(0.2 + 0.75 * diff) + spec * 0.25, uMix);
   }
 `;
 
@@ -76,7 +79,7 @@ export function createGlobeRibbon(): GlobeRibbon {
     vertexShader: vertex,
     fragmentShader: fragment,
     side: THREE.DoubleSide,
-    uniforms: { uHead: { value: 0 }, uTail: { value: 0 } },
+    uniforms: { uHead: { value: 0 }, uTail: { value: 0 }, uMix: { value: 1 } },
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
@@ -130,6 +133,15 @@ export function createGlobeRibbon(): GlobeRibbon {
       geo.attributes.position.needsUpdate = true;
       geo.attributes.normal.needsUpdate = true;
       geo.attributes.aS.needsUpdate = true;
+    },
+    setMix(k) {
+      if (mat.uniforms.uMix.value === k) return;
+      mat.uniforms.uMix.value = k;
+      const on = k < 1;
+      if (mat.transparent !== on) {
+        mat.transparent = on;
+        mat.needsUpdate = true;
+      }
     },
     dispose() {
       geo.dispose();
