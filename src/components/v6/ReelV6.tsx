@@ -79,7 +79,7 @@ export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?
     };
   }, [eager]);
 
-  const name = `seven-hills-01${portrait ? "-vertical" : ""}`;
+  const name = `seven-hills-02${portrait ? "-vertical" : ""}`;
   const src = withBasePath(promo ? `/v8/media/${name}.mp4` : "/v2/media/corridor.mp4");
   const poster = withBasePath(promo ? `/v8/media/${name}.jpg` : "/v2/media/corridor.jpg");
 

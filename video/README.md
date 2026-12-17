@@ -16,7 +16,7 @@ bash film/export.sh
 ```
 
 - В `out/film/seven-hills-1920x1080.mp4` и `out/film/seven-hills-1080x1920.mp4` появляются мастер-файлы со стереозвуком.
-- Скрипт экспорта записывает оптимизированные MP4 и обложки в `../public/v8/media/seven-hills-01{,-vertical}.*`. Перед выпуском новой редакции смените номер в `film/export.sh` и `ReelV6.tsx`, так как сайт кеширует файлы на месяц.
+- Скрипт экспорта записывает оптимизированные MP4 и обложки в `../public/v8/media/seven-hills-02{,-vertical}.*`. Перед выпуском новой редакции смените номер в `film/export.sh` и `ReelV6.tsx`, так как сайт кеширует файлы на месяц.
 - Для просмотра одного кадра на третьей секунде достаточно запустить после сборки `out/film/render 960 540 6 3 | ffmpeg -f rawvideo -pixel_format rgba -video_size 960x540 -i - -frames:v 1 out/film/frame.png`.
 
 ## Монтаж
