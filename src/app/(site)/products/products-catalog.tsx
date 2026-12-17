@@ -14,7 +14,7 @@ export type CatalogEntry = { slug: string; title: string; category: string; lead
 function ProductCard({ entry, number }: { entry: CatalogEntry & { image: ProductImage }; number: string }) {
   return (
     <Link
-      href={`/solutions/${entry.slug}`}
+      href={`/products/${entry.slug}`}
       className="group flex flex-col overflow-hidden rounded-[24px] bg-card shadow-[0_1px_0_var(--line)] transition-[transform,box-shadow] duration-500 hover:-translate-y-1 hover:shadow-[0_1px_0_var(--line),0_30px_60px_-36px_var(--shadow)]"
     >
       <span className="relative flex aspect-[4/3] items-center justify-center bg-[radial-gradient(120%_100%_at_50%_0%,#ffffff_0%,#eef2f2_70%)] p-8 dark:bg-[radial-gradient(120%_100%_at_50%_0%,#f4f7f7_0%,#d9e0e0_75%)]">
@@ -43,13 +43,13 @@ function ProductCard({ entry, number }: { entry: CatalogEntry & { image: Product
 const ALL = "Все";
 
 /** The category filter over a catalogue the server has already rendered in full. */
-export function SolutionsCatalog({ entries }: { entries: CatalogEntry[] }) {
+export function ProductsCatalog({ entries }: { entries: CatalogEntry[] }) {
   const [filter, setFilter] = useState(ALL);
   const categories = useMemo(() => [ALL, ...new Set(entries.map((entry) => entry.category))], [entries]);
   const shown = filter === ALL ? entries : entries.filter((entry) => entry.category === filter);
   return (
     <>
-      <div role="group" aria-label="Категории решений" className="mb-8 flex flex-wrap gap-2">
+      <div role="group" aria-label="Категории каталога" className="mb-8 flex flex-wrap gap-2">
         {categories.map((item) => (
           <button
             key={item}
@@ -68,7 +68,7 @@ export function SolutionsCatalog({ entries }: { entries: CatalogEntry[] }) {
           return entry.image ? (
             <ProductCard key={entry.slug} entry={{ ...entry, image: entry.image }} number={number} />
           ) : (
-            <LinkCard key={entry.slug} href={`/solutions/${entry.slug}`} number={number} kicker={entry.category} title={entry.title} text={entry.lead} />
+            <LinkCard key={entry.slug} href={`/products/${entry.slug}`} number={number} kicker={entry.category} title={entry.title} text={entry.lead} />
           );
         })}
       </CardGrid>

@@ -22,4 +22,7 @@ test("every product of the old sevenhills.kz /products menu is in the «Прод
   assert.ok(at >= 0);
   assert.equal(homeContent.header.nav.length, menuHrefs.length);
   assert.equal(homeContent.header.nav[at], "Продукты");
+  // «Решения» слиты с «Продуктами» и направлениями: в меню их больше нет.
+  assert.ok(!menuHrefs.includes("/solutions"));
+  assert.ok(!homeContent.header.nav.includes("Решения"));
 });

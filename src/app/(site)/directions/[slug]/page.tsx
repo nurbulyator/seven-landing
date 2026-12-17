@@ -102,10 +102,10 @@ export default async function DirectionPage({ params }: { params: Promise<{ slug
         </Section>
       )}
       {related.length > 0 && (
-        <Section eyebrow="Решения направления" title={<>Конкретные <em>продукты и сервисы.</em></>}>
+        <Section eyebrow="Продукты и услуги направления" title={<>Конкретные <em>продукты и сервисы.</em></>}>
           <CardGrid>
             {related.map((entry: { slug: string; category: string; title: string; lead: string }, i: number) => (
-              <LinkCard key={entry.slug} href={`/solutions/${entry.slug}`} number={String(i + 1).padStart(2, "0")} kicker={entry.category} title={entry.title} text={entry.lead} as="h3" />
+              <LinkCard key={entry.slug} href={`/products/${entry.slug}`} number={String(i + 1).padStart(2, "0")} kicker={entry.category} title={entry.title} text={entry.lead} as="h3" />
             ))}
           </CardGrid>
         </Section>

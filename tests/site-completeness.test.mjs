@@ -73,3 +73,32 @@ test("the content seed fills the site without overwriting the editors' work", as
   const builtIn = { direction: new Set(solutions.map((item) => item.slug)), solution: new Set(catalogSolutions.map((item) => item.slug)) };
   for (const { collection, slug } of rows) assert.ok(!builtIn[collection]?.has(slug), `${collection}/${slug} duplicates a built-in card`);
 });
+
+test("the home hero keeps the mist backdrop and no ribbon, without the temporary switcher", async () => {
+  const { readFile, access } = await import("node:fs/promises");
+  const read = (file) => readFile(new URL(`../${file}`, import.meta.url), "utf8");
+  const hero = await read("src/components/v8/HeroV8.tsx");
+  assert.match(hero, /className="hero-backdrop"/);
+  assert.doesNotMatch(hero, /HeroVariantSwitch/);
+  await assert.rejects(access(new URL("../src/components/home/heroVariant.ts", import.meta.url)), "the temporary variants are gone");
+  const styles = await read("src/app/globals.css");
+  assert.doesNotMatch(styles, /data-hero-bg/);
+  assert.match(styles, /\.hero-backdrop \{[^}]*rgb\(0 187 196 \/ 0\.28\)/);
+  assert.match(await read("src/components/v8/PageGLV8.tsx"), /<PageGL ribbon=\{ribbonRouteV8\} ribbonHidden>/);
+  assert.match(await read("src/components/v8/HeroGlobeV8.tsx"), /const SHOW_BAND = false;/);
+  // the reel is helped to the middle of the screen once the visitor stops scrolling near it
+  assert.match(await read("src/components/v6/ReelV6.tsx"), /useCenterOnRest\(boxRef\)/);
+  assert.match(await read("src/components/v6/useCenterOnRest.ts"), /prefers-reduced-motion: reduce/);
+});
+
+test("the home reel plays the current film, both formats shipped with their posters", async () => {
+  const { readFile, stat } = await import("node:fs/promises");
+  const reel = await readFile(new URL("../src/components/v6/ReelV6.tsx", import.meta.url), "utf8");
+  const name = reel.match(/const name = `([a-z0-9-]+)\$\{portrait \? "-vertical" : ""\}`;/)?.[1];
+  assert.ok(name, "the reel names its film");
+  for (const file of [`${name}.mp4`, `${name}.jpg`, `${name}-vertical.mp4`, `${name}-vertical.jpg`]) {
+    assert.ok((await stat(new URL(`../public/v8/media/${file}`, import.meta.url))).size > 0, file);
+  }
+  // the film sources are kept in the repository, the build output is not
+  assert.match(await readFile(new URL("../video/film/export.sh", import.meta.url), "utf8"), new RegExp(`public/v8/media/${name}`));
+});

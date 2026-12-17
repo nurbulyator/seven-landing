@@ -62,9 +62,10 @@ export const isMaterialCollection = (value: string): value is MaterialCollection
 export const collectionLabels: Record<string, string> = { direction: "Направление", solution: "Решение", insight: "Инсайт", career: "Вакансия", page: "Страница" };
 
 /** The collection page that lists a material on the site; see cms-content. */
-export const collectionPaths: Record<string, string> = { direction: "/directions", solution: "/solutions", insight: "/insights", career: "/careers" };
+// «Решения» на сайте не выводятся — каталог ведётся в разделе «Продукты и услуги».
+export const collectionPaths: Record<string, string> = { direction: "/directions", insight: "/insights", career: "/careers" };
 /** Collections whose materials have a page of their own. */
-const detailCollections = new Set(["direction", "solution", "insight"]);
+const detailCollections = new Set(["direction", "insight"]);
 
 /** Where a published material can be opened on the site, if anywhere. */
 export function publicHref(entry: Pick<CmsEntry, "collection" | "slug" | "status">): string | null {

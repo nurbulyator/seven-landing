@@ -33,7 +33,7 @@ export type HomeContent = {
   pictures?: Readonly<Record<string, string>>;
   header: {
     /** Menu, in the order of the links in the header; where each leads is in code. */
-    nav: readonly [string, string, string, string, string, string];
+    nav: readonly [string, string, string, string, string];
     cta: string;
   };
   hero: {
@@ -114,7 +114,7 @@ export type HomeContent = {
 
 export const homeContent: HomeContent = {
   header: {
-    nav: ["Направления", "Решения", "Продукты", "Компания", "Новости", "Контакты"],
+    nav: ["Направления", "Продукты", "Компания", "Новости", "Контакты"],
     cta: "Связаться",
   },
   hero: {
@@ -127,7 +127,7 @@ export const homeContent: HomeContent = {
   },
   reel: {
     label: "Промо-ролик Seven Hills of Kazakhstan",
-    caption: "Seven Hills of Kazakhstan в цифрах: с 2005 года, 20 областей, 250+ учреждений в год, свои продукты, три страны.",
+    caption: "С 2005 года мы строим ИТ-инфраструктуру, внедряем аналитику и защищаем данные. Каждый год с нами работают более 250 организаций по всему Казахстану.",
     play: "Смотреть",
     pause: "Пауза",
     left: "SEVEN",

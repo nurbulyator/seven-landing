@@ -22,8 +22,6 @@ const productMenu = productCategories.map((category) => ({
   items: (catalogSolutions as CatalogItem[]).filter((item) => item.category === category),
 }));
 
-/** Страница продукта живёт по адресу каталога /solutions/…, но в меню относится к «Продуктам». */
-const productPaths = new Set(productMenu.flatMap((group) => group.items.map((item) => `/solutions/${item.slug}`)));
 
 /** Линия шапки по вертикали: если под ней «ночной» блок, шапка переходит на тёмные токены. */
 const PROBE_Y = 34;
@@ -88,8 +86,7 @@ export function SiteHeader() {
   };
 
   const links = menuHrefs.map((href, i) => ({ href, label: header.nav[i] }));
-  const onProduct = productPaths.has(pathname);
-  const isActive = (href: string) => (onProduct ? href === "/products" : pathname === href || pathname.startsWith(`${href}/`));
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <header data-theme={night ? "dark" : undefined} className="pointer-events-none fixed inset-x-0 top-0 z-50">
@@ -128,8 +125,8 @@ export function SiteHeader() {
                             {group.items.map((item) => (
                               <li key={item.slug}>
                                 <Link
-                                  href={`/solutions/${item.slug}`}
-                                  aria-current={pathname === `/solutions/${item.slug}` ? "page" : undefined}
+                                  href={`/products/${item.slug}`}
+                                  aria-current={pathname === `/products/${item.slug}` ? "page" : undefined}
                                   className="block rounded-xl px-2 py-1.5 text-[0.88rem] leading-snug text-fg/75 transition-colors hover:bg-fg/6 hover:text-fg aria-[current=page]:text-accent-ink"
                                 >
                                   {item.title}

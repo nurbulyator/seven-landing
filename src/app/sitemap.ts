@@ -24,14 +24,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   //
   // A country section is listed here only while it shares this domain; on a
   // domain of its own it has its own sitemap.
-  const [czPages, cmsDirections, cmsSolutions, cmsInsights] = await Promise.all([
+  // Материалы CMS «Решения» своих страниц больше не имеют: каталог — это «Продукты» из кода.
+  const [czPages, cmsDirections, cmsInsights] = await Promise.all([
     sectionOrigins.cz ? [] : czSitemap(),
     publishedListing("direction", SITEMAP_LIMIT),
-    publishedListing("solution", SITEMAP_LIMIT),
     publishedListing("insight", SITEMAP_LIMIT),
   ]);
-  const shipped = new Set([...solutions.map((entry) => `/directions/${entry.slug}`), ...catalogSolutions.map((entry: { slug: string }) => `/solutions/${entry.slug}`)]);
-  const cmsPages = [...cmsDirections, ...cmsSolutions, ...cmsInsights].flatMap((entry) => {
+  const shipped = new Set([...solutions.map((entry) => `/directions/${entry.slug}`), ...catalogSolutions.map((entry: { slug: string }) => `/products/${entry.slug}`)]);
+  const cmsPages = [...cmsDirections, ...cmsInsights].flatMap((entry) => {
     const path = entryPagePath(entry.collection, entry.slug);
     if (!path || shipped.has(path)) return [];
     const published = parseCmsTimestamp(entry.publishedAt);
@@ -43,11 +43,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: entry.collection === "insight" ? .6 : .65,
     }];
   });
-  const pages = ["", "/directions", "/solutions", "/products", "/company", "/insights", "/partnership", "/careers", "/contacts", "/support", "/request", "/privacy"];
+  const pages = ["", "/directions", "/products", "/company", "/insights", "/partnership", "/careers", "/contacts", "/support", "/request", "/privacy"];
   return [
     ...pages.map((path) => ({ url: `${base}${path}`, changeFrequency: path === "" ? "weekly" as const : "monthly" as const, priority: path === "" ? 1 : .7 })),
     ...solutions.map((entry) => ({ url: `${base}/directions/${entry.slug}`, changeFrequency: "monthly" as const, priority: .75 })),
-    ...catalogSolutions.map((entry) => ({ url: `${base}/solutions/${entry.slug}`, changeFrequency: "monthly" as const, priority: .65 })),
+    ...catalogSolutions.map((entry) => ({ url: `${base}/products/${entry.slug}`, changeFrequency: "monthly" as const, priority: .65 })),
     ...cmsPages,
     ...(sectionOrigins.ae ? [] : aeSitemap()),
     ...czPages,

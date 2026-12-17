@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 
 import { Lines, useHomeContent } from "@/components/home/HomeContent";
-import { HeroVariantSwitch } from "@/components/home/HeroVariantSwitch";
 import SpecularButton from "@/components/reactbits/SpecularButton";
 import { useTheme } from "@/components/ThemeToggle";
 import { AtmosphereV8 } from "@/components/v8/AtmosphereV8";
@@ -17,8 +16,8 @@ const HeroGlobeV8 = dynamic(() => import("@/components/v8/HeroGlobeV8").then((m)
  * Первый экран /v8 — вариант «Глобус» из /v7 без переключателей «Версия» и «Фон» и без облёта
  * продуктов: глобус → Казахстан и 20 огоньков областей → логотип; продукты — плашкой справа вверху.
  * С прокруткой камера отъезжает, нить спиралью сматывается с шара и уходит к ролику (ribbonRouteV8).
- * Без рамки: экран лежит на общем фоне страницы; фон и ленту пока выбирают переключателем
- * (HeroVariantSwitch, временно). Кнопки «Specular Button».
+ * Без рамки, фон «дымка» (.hero-backdrop в globals.css), нить с шара не рисуется (SHOW_BAND
+ * в HeroGlobeV8). Кнопки «Specular Button».
  */
 export function HeroV8() {
   const dark = useTheme() === "dark";
@@ -27,7 +26,6 @@ export function HeroV8() {
     <section id="top" data-hero className="relative pt-[4.25rem]">
       {/* фон первого экрана — во всю ширину, без рамки, от верха окна до полосы «листайте» */}
       <div aria-hidden className="hero-backdrop" />
-      <HeroVariantSwitch />
       <div data-ribbon="hero" className="relative h-[calc(100svh-5.75rem)] min-h-[34rem] overflow-hidden">
         <HeroGlobeV8 backdrop={<AtmosphereV8 zone="hero" darkOff />} starfield={<StarsV8 zone="hero" />} />
 

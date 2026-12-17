@@ -18,7 +18,7 @@ export default function NotFound() {
     >
       <div className="catalog-section section-shell not-found-routes">
         <Link className="btn btn--lime" href="/directions">Все направления <span><ArrowUpRight size={16} strokeWidth={2} /></span></Link>
-        <Link className="text-link" href="/solutions">Каталог решений <span><ArrowDown size={16} strokeWidth={2} /></span></Link>
+        <Link className="text-link" href="/products">Продукты <span><ArrowDown size={16} strokeWidth={2} /></span></Link>
         <Link className="text-link" href="/contacts">Контакты <span><ArrowDown size={16} strokeWidth={2} /></span></Link>
       </div>
     </SubpageShell>

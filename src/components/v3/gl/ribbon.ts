@@ -298,7 +298,6 @@ const fragment = /* glsl */ `
   uniform float uSheetR;
   uniform float uStyle;  // 0 — глянец, 1 — металл, 2 — стекло, 3 — плоская лента
   uniform float uBand;
-  uniform float uMix;    // общая непрозрачность ленты (вариант «прозрачнее»)
   varying vec3 vN;
   varying float vS;
   varying float vL;
@@ -385,7 +384,7 @@ const fragment = /* glsl */ `
       float lum = dot(col, vec3(0.299, 0.587, 0.114));
       col = mix(col, vec3(lum) * vec3(0.92, 1.0, 1.0), 0.3) * 0.93;
     }
-    gl_FragColor = vec4(col, alpha * uMix);
+    gl_FragColor = vec4(col, alpha);
   }
 `;
 
@@ -493,8 +492,6 @@ export type Ribbon = {
   update(head: number, tail: number, time: number): void;
   /** вид ленты (на /v3 всегда плоская лента — "band") */
   setStyle(style: RibbonStyle): void;
-  /** общая непрозрачность ленты, 0…1: меньше 1 — лента просвечивает */
-  setMix(k: number): void;
   /** полоса бугорка для прохода карты высоты (null — участков под полотном нет) и его высота, px */
   ridge: THREE.Mesh | null;
   ridgeHeight: number;
@@ -826,7 +823,6 @@ export function buildRibbon(steps: RibbonStep[], vw: number, vh: number, radius:
       uBand: { value: 0 },
       uRadius: { value: radius },
       uFlatten: { value: 0 },
-      uMix: { value: 1 },
       uColorA: { value: new THREE.Color() },
       uColorB: { value: new THREE.Color() },
     },
@@ -860,17 +856,6 @@ export function buildRibbon(steps: RibbonStep[], vw: number, vh: number, radius:
     return m;
   };
   const caps = [makeCap(), makeCap()];
-  // смешивание с фоном нужно стеклу и просвечивающей ленте; непрозрачная рисуется без него
-  let glass = false;
-  const syncTransparent = () => {
-    const on = glass || material.uniforms.uMix.value < 1;
-    for (const m of [material, ...caps.map((cap) => cap.material)]) {
-      if (m.transparent !== on) {
-        m.transparent = on;
-        m.needsUpdate = true;
-      }
-    }
-  };
 
   // ── бугорок под полотном ──
   const W = radius * 8;
@@ -1067,9 +1052,14 @@ export function buildRibbon(steps: RibbonStep[], vw: number, vh: number, radius:
     },
     setStyle(style) {
       const code = { gloss: 0, metal: 1, glass: 2, band: 3 }[style];
-      glass = style === "glass";
-      for (const m of [material, ...caps.map((cap) => cap.material)]) m.uniforms.uStyle.value = code;
-      syncTransparent();
+      const glass = style === "glass";
+      for (const m of [material, ...caps.map((cap) => cap.material)]) {
+        m.uniforms.uStyle.value = code;
+        if (m.transparent !== glass) {
+          m.transparent = glass;
+          m.needsUpdate = true;
+        }
+      }
       const band = style === "band";
       material.uniforms.uBand.value = band ? 1 : 0;
       ridgeMat.uniforms.uTwist.value = band ? 1 : 0;
@@ -1078,12 +1068,6 @@ export function buildRibbon(steps: RibbonStep[], vw: number, vh: number, radius:
         material.side = side;
         material.needsUpdate = true;
       }
-    },
-    setMix(k) {
-      // uMix — общий объект uniform трубки и торцов
-      if (material.uniforms.uMix.value === k) return;
-      material.uniforms.uMix.value = k;
-      syncTransparent();
     },
     dispose() {
       tube.dispose();

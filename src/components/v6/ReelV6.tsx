@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Volume2, VolumeX } from "lucide-react";
 
 import { SEVEN_PATH } from "@/components/Logo";
-import { useTheme } from "@/components/ThemeToggle";
-import { usePageGL } from "@/components/v3/gl/PageGL";
+import { reelProgress, usePageGL } from "@/components/v3/gl/PageGL";
+import { useCenterOnRest } from "@/components/v6/useCenterOnRest";
 import { useHomeContent } from "@/components/home/HomeContent";
 import { withBasePath } from "@/site/site-origin";
 
@@ -36,9 +37,10 @@ function usePortrait() {
  * Шкала p та же, что у полёта карточки в PageGL.
  * seed (/v8, вступления нет) — видео не вылетает из карточки вступления, а раскрывается из правого
  * верхнего угла самого ролика (data-ribbon="reel-seed" — точка в углу): тот же полёт углов и изгиб.
- * promo (/v8) — вместо коридора ЦОД промо-ролик (video/, Remotion) в теме сайта, на телефоне — вертикальный.
+ * promo (/v8) — светлый ролик (video/film) в обеих темах, на телефоне — вертикальный.
  * Пока карточка летит, ролик стоит на первом кадре и слова не белеют; когда она встала на место,
  * слова гаснут и ролик идёт с начала. Вне экрана — пауза, при прокрутке назад вверх — снова к началу.
+ * Остановились рядом с роликом — страница сама мягко доводит его к центру (useCenterOnRest).
  */
 export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?: boolean } = {}) {
   const { reel } = useHomeContent();
@@ -50,13 +52,15 @@ export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?
   const rightRef = useRef<HTMLSpanElement>(null);
   const markRef = useRef<HTMLSpanElement>(null);
   const gl = usePageGL();
-  const theme = useTheme();
   const portrait = usePortrait();
+  // перестали листать рядом с роликом — страница мягко доводит его к центру экрана
+  useCenterOnRest(boxRef);
   // open — карточка встала и ролик показан (слова погашены); playing — для подписи кнопки
   const [open, setOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const ctl = useRef({ open: false, timer: 0, userPaused: false, offscreen: false });
-  // промо весит 10–14 МБ: сразу берём только начало файла (первый кадр для карточки), а целиком
+  const [muted, setMuted] = useState(true);
+  const ctl = useRef({ open: false, timer: 0, userPaused: false, offscreen: false, preview: false });
+  // Сразу берём только начало файла (первый кадр для карточки), а целиком
   // качаем с первой прокруткой или чуть позже загрузки страницы — не отнимаем канал у первого экрана
   const [eager, setEager] = useState(!promo);
   useEffect(() => {
@@ -75,7 +79,7 @@ export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?
     };
   }, [eager]);
 
-  const name = `promo-${theme}${portrait ? "-vertical" : ""}`;
+  const name = `seven-hills-01${portrait ? "-vertical" : ""}`;
   const src = withBasePath(promo ? `/v8/media/${name}.mp4` : "/v2/media/corridor.mp4");
   const poster = withBasePath(promo ? `/v8/media/${name}.jpg` : "/v2/media/corridor.jpg");
 
@@ -104,6 +108,19 @@ export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?
       }
     };
 
+    const pauseOffscreen = () => {
+      const v = videoRef.current;
+      clearTimeout(c.timer);
+      c.timer = 0;
+      if (v && !v.paused) {
+        v.pause();
+        c.offscreen = true;
+      }
+    };
+    const onVisibility = () => {
+      if (document.hidden) pauseOffscreen();
+    };
+    if (promo) document.addEventListener("visibilitychange", onVisibility);
     let raf = 0;
     const tick = () => {
       raf = requestAnimationFrame(tick);
@@ -112,14 +129,11 @@ export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?
       const r = b.getBoundingClientRect();
       const vh = window.innerHeight;
       const v = videoRef.current;
-      if (r.bottom < 0 || r.top > vh) {
-        if (promo && v && !v.paused) {
-          v.pause();
-          c.offscreen = true;
-        }
+      if (document.hidden || r.bottom < 0 || r.top > vh) {
+        if (promo) pauseOffscreen();
         return;
       }
-      const p = clamp01((vh * 0.98 - r.top) / (vh * 0.86));
+      const p = promo ? reelProgress(r, vh) : clamp01((vh * 0.98 - r.top) / (vh * 0.86));
       if (promo && v) {
         if (c.offscreen) {
           c.offscreen = false;
@@ -130,7 +144,9 @@ export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?
             c.timer = 0;
             c.open = true;
             setOpen(true);
-            v.currentTime = 0;
+            // До ручного запуска показываем кадр с названием компании.
+            c.preview = c.userPaused;
+            v.currentTime = c.preview ? 3.5 : 0;
             if (!c.userPaused) v.play().catch(() => {});
           }, 450);
         } else if (p < 0.85 && (c.open || c.timer)) {
@@ -142,8 +158,8 @@ export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?
       const apart = (1 - meet * meet * (3 - 2 * meet)) * window.innerWidth * 0.32;
       if (leftRef.current) leftRef.current.style.transform = `translateX(${-apart}px)`;
       if (rightRef.current) rightRef.current.style.transform = `translateX(${apart}px)`;
-      // цвет: текст страницы → белый, когда видео уже под словами (у промо фон в теме сайта — не белеют)
-      if (wordsRef.current && !promo) wordsRef.current.style.setProperty("--on-video", String(clamp01((p - 0.55) / 0.25)));
+      // В обеих темах у промо светлый первый кадр, у коридора ЦОД тёмный.
+      wordsRef.current?.style.setProperty("--on-video", String(clamp01((p - 0.55) / 0.25)));
       if (markRef.current) {
         const k = ease(clamp01((p - 0.7) / 0.3));
         markRef.current.style.width = `${k * 1.9}em`;
@@ -152,12 +168,13 @@ export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?
     };
     raf = requestAnimationFrame(tick);
     return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
       cancelAnimationFrame(raf);
       clearTimeout(c.timer);
     };
   }, [promo]);
 
-  // сменилась тема или ориентация — новый файл; если ролик шёл, продолжаем с начала нового
+  // При повороте телефона меняется файл. Смена темы не прерывает просмотр.
   useEffect(() => {
     const v = videoRef.current;
     const c = ctl.current;
@@ -167,6 +184,10 @@ export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?
   const toggle = () => {
     const v = videoRef.current;
     if (!v) return;
+    if (ctl.current.preview) {
+      v.currentTime = 0;
+      ctl.current.preview = false;
+    }
     ctl.current.userPaused = !v.paused;
     if (v.paused) v.play().catch(() => {});
     else v.pause();
@@ -190,37 +211,50 @@ export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?
           ref={videoRef}
           src={src}
           poster={poster}
-          muted
+          muted={muted}
           loop
           autoPlay={!promo}
           playsInline
           preload={eager ? "auto" : "metadata"}
           aria-hidden={!promo}
           aria-label={promo ? reelPromo.label : undefined}
+          aria-description={promo ? reel.caption : undefined}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           className="gl-hide absolute inset-0 h-full w-full object-cover"
         />
         {seed && <div aria-hidden data-ribbon="reel-seed" className="pointer-events-none absolute top-0 right-0 size-0" />}
         {promo && (
-          <button
-            type="button"
-            onClick={toggle}
-            tabIndex={open ? 0 : -1}
-            aria-label={playing ? `${reelPromo.pause}: ${reelPromo.label}` : `${reelPromo.play}: ${reelPromo.label}`}
-            className={`absolute right-4 bottom-4 z-20 flex h-10 cursor-pointer items-center gap-2 rounded-full bg-bg/75 pr-4 pl-3.5 text-[0.9rem] font-medium text-fg shadow-[0_1px_0_rgb(0_0_0/0.04),0_6px_20px_-8px_rgb(0_0_0/0.25)] backdrop-blur-md transition-opacity duration-500 hover:bg-bg/90 sm:right-6 sm:bottom-6 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+          <div
+            inert={!open}
+            className={`absolute right-4 bottom-4 z-20 flex items-center rounded-full bg-bg/90 text-[0.9rem] font-medium text-fg shadow-md backdrop-blur-md transition-opacity duration-500 sm:right-6 sm:bottom-6 ${open ? "opacity-100" : "opacity-0"}`}
           >
-            <svg viewBox="0 0 16 16" className="size-3.5" fill="currentColor" aria-hidden>
-              {playing ? <path d="M4 2.5h2.6v11H4zM9.4 2.5H12v11H9.4z" /> : <path d="M4.5 2.2v11.6L13.5 8z" />}
-            </svg>
-            {playing ? reelPromo.pause : reelPromo.play}
-          </button>
+            <button
+              type="button"
+              onClick={() => setMuted((value) => !value)}
+              aria-label={muted ? "Включить звук" : "Выключить звук"}
+              className="grid size-11 cursor-pointer place-items-center rounded-full hover:bg-bg"
+            >
+              {muted ? <VolumeX size={19} aria-hidden /> : <Volume2 size={19} aria-hidden />}
+            </button>
+            <button
+              type="button"
+              onClick={toggle}
+              aria-label={playing ? `${reelPromo.pause}: ${reelPromo.label}` : `${reelPromo.play}: ${reelPromo.label}`}
+              className="flex h-11 cursor-pointer items-center gap-2 rounded-full pr-4 pl-2 hover:bg-bg"
+            >
+              <svg viewBox="0 0 16 16" className="size-3.5" fill="currentColor" aria-hidden>
+                {playing ? <path d="M4 2.5h2.6v11H4zM9.4 2.5H12v11H9.4z" /> : <path d="M4.5 2.2v11.6L13.5 8z" />}
+              </svg>
+              {playing ? reelPromo.pause : reelPromo.play}
+            </button>
+          </div>
         )}
       </div>
       <div
         ref={wordsRef}
         aria-hidden
-        style={{ color: "color-mix(in srgb, var(--fg), #fff calc(var(--on-video, 0) * 100%))" }}
+        style={{ color: `color-mix(in srgb, var(--fg), ${promo ? "#0b2226" : "#fff"} calc(var(--on-video, 0) * 100%))` }}
         className={`pointer-events-none z-10 flex items-center justify-center gap-[0.25em] text-[clamp(2.4rem,7vw,7rem)] leading-none font-semibold tracking-[-0.05em] transition-opacity duration-700 ${
           promo ? "absolute inset-0" : `relative ${h} -mt-[max(min(82svh,56vw),22rem)]`
         } ${open ? "opacity-0" : "opacity-100"}`}

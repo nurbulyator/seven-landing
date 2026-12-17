@@ -13,10 +13,11 @@ export type PublishedEntry = {
 const COLUMNS = `collection, slug, title, summary, body, published_at AS "publishedAt"`;
 
 /** Collections that have a page of their own on the site, by URL prefix. */
-const detailPrefixes: Record<string, string> = { direction: "/directions", solution: "/solutions", insight: "/insights" };
+// «Решения» (solution) страниц на сайте не имеют: продукты и услуги ведутся в разделе «Продукты и услуги».
+const detailPrefixes: Record<string, string> = { direction: "/directions", insight: "/insights" };
 
 /** The public page that lists a collection, where it has one. */
-const listPaths: Record<string, string> = { direction: "/directions", solution: "/solutions", insight: "/insights", career: "/careers" };
+const listPaths: Record<string, string> = { direction: "/directions", insight: "/insights", career: "/careers" };
 
 export function entryListPath(collection: string): string | null {
   return listPaths[collection] ?? null;

@@ -1,4 +1,4 @@
-import { ArrowIcon, buttonClass, ListCard, PageShell, Section, Split, TextCard } from "@/components/site/page-kit";
+import { ArrowIcon, buttonClass, CardGrid, LinkCard, ListCard, PageShell, Section, Split, TextCard } from "@/components/site/page-kit";
 import { EmailLink } from "@/site/components/site-contacts";
 import { pageMetadata } from "@/site/lib/page-metadata";
 
@@ -31,6 +31,11 @@ export default function Support() {
             <p>Укажите организацию, контакт, договор или систему и кратко опишите ситуацию. Это позволит быстрее определить приоритет и направить обращение профильному специалисту.</p>
           </TextCard>
         </Split>
+      </Section>
+      <Section eyebrow="Сервис" title={<>Поддержка <em>по договору.</em></>}>
+        <CardGrid>
+          <LinkCard href="/products/it-service-management" number="01" kicker="Сервис" title="IT Service Management" text="Управление IT‑сервисами и поддержка пользователей по согласованным уровням сервиса." as="h3" />
+        </CardGrid>
       </Section>
     </PageShell>
   );
