@@ -11,7 +11,7 @@ for aspect in 1920x1080 1080x1920; do
     web=720:1280
     limit=1750k
   fi
-  file=../public/v8/media/seven-hills-01$suffix
+  file=../public/v8/media/seven-hills-02$suffix
   ffmpeg -loglevel error -y -i "$out/$aspect.mp4" -i "$out/score.wav" \
     -c:v copy -c:a aac -b:a 256k -movflags +faststart "$out/seven-hills-$aspect.mp4"
   ffmpeg -loglevel error -y -i "$out/$aspect.mp4" -i "$out/score.wav" \

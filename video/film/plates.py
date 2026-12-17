@@ -76,6 +76,6 @@ for vertical in [False, True]:
             lw = 835 if vertical else 978
             logo = Image.open(out/'logo.png').resize((lw, round(lw*287.96/1110.5)), Image.Resampling.LANCZOS)
             plate.alpha_composite(logo, ((w-lw)//2, h//2-logo.height//2-50))
-            line('sevenhills.kz', w/2, h/2+208, 66 if vertical else 54, 'SemiBold', ink, -.035, True)
+            line('7hills.kz', w/2, h/2+208, 66 if vertical else 54, 'SemiBold', ink, -.035, True)
         # Interpolation during line reveals requires premultiplied alpha.
         (out/f'{"v" if vertical else "h"}{scene}.bin').write_bytes(plate.convert('RGBa').tobytes())
