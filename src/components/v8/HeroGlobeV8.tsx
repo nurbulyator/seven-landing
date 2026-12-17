@@ -4,7 +4,6 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
 import { SEVEN_PATH, WORDMARK_PATHS } from "@/components/Logo";
-import { RIBBON_SOFT_MIX } from "@/components/home/heroVariant";
 import { useTheme } from "@/components/ThemeToggle";
 import { StarField } from "@/components/v3/StarField";
 import { LOGO_BOX, WORDMARK_SHIFT } from "@/components/v7/tourParticles";
@@ -96,6 +95,8 @@ const BAND_TAIL = 0.7;
 const RIM_R = 1.014;
 /** Толщина нити, px. */
 const BAND_PX = 5;
+/** Рисовать ли нить с шара: на главной первый экран без ленты (лента страницы тоже скрыта, PageGLV8). */
+const SHOW_BAND = false;
 const SPIN = -2.2;
 const SPIN_TO = 0.85;
 /** Сколько лишних полных оборотов делает спираль сверх пути от страны до правого края шара. */
@@ -900,7 +901,7 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
      * карточки (x 0,92), — там её продолжает лента страницы. Затем хвост сматывается с шара.
      */
     const placeBand = (sc: number) => {
-      if (reduce || !rim.length || sc <= 0 || sc >= BAND_TAIL) {
+      if (!SHOW_BAND || reduce || !rim.length || sc <= 0 || sc >= BAND_TAIL) {
         band.mesh.visible = false;
         return;
       }
@@ -967,10 +968,7 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
         camera.position,
         (f) => 0.4 + 0.6 * smooth(fLeg - 0.03, fLeg + 0.05, f),
       );
-      // временный переключатель первого экрана (<html data-ribbon>), как у ленты страницы
-      const ribbonMode = document.documentElement.dataset.ribbon;
-      band.setMix(ribbonMode === "soft" ? RIBBON_SOFT_MIX : 1);
-      band.mesh.visible = ribbonMode !== "off";
+      band.mesh.visible = true;
     };
 
     const tick = (now: number) => {

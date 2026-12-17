@@ -72,6 +72,8 @@ test("product files do not live under /products, where the old-site redirect wou
 
 test("old sevenhills.kz addresses lead to the matching new pages", () => {
   const catchAll = (source, path) => {
+    const deep = source.match(/^(.*)\/:section\/:path\+$/);
+    if (deep) return path.startsWith(`${deep[1]}/`) && path.slice(deep[1].length + 1).includes("/");
     const match = source.match(/^(.*)\/:path([*+])$/);
     if (!match) return false;
     return match[2] === "*" ? path === match[1] || path.startsWith(`${match[1]}/`) : path.startsWith(`${match[1]}/`);
@@ -79,30 +81,36 @@ test("old sevenhills.kz addresses lead to the matching new pages", () => {
   const destination = (path) => legacyRedirects.find((rule) => rule.source === path || catchAll(rule.source, path))?.destination;
   const slugs = new Set(catalogSolutions.map((entry) => entry.slug));
   const expected = {
-    "/products/csg": "/solutions/computers-accessories",
-    "/products/csg/sh300-qbt1250": "/solutions/sh300-qbt",
-    "/products/csg/sh300-qct1250": "/solutions/sh300-qct",
-    "/products/enterprise_solutions": "/solutions/enterprise-sh",
-    "/products/sbes": "/solutions/smart-batyr",
-    "/products/rfid_control": "/solutions/rfid-control",
-    "/products/osiris": "/solutions/osiris",
-    "/products/unknown": "/products",
-    "/services/vds_vps": "/solutions/vds-vps",
+    "/products/csg": "/products/computers-accessories",
+    "/products/csg/sh300-qbt1250": "/products/sh300-qbt",
+    "/products/csg/sh300-qct1250": "/products/sh300-qct",
+    "/products/csg/unknown": "/products",
+    "/products/enterprise_solutions": "/products/enterprise-sh",
+    "/products/sbes": "/products/smart-batyr",
+    "/products/rfid_control": "/products/rfid-control",
+    "/services/vds_vps": "/products/vds-vps",
+    "/services/unknown": "/directions",
+    "/solutions": "/products",
     "/o_kompanii": "/company",
     "/kontakty": "/contacts",
     "/vakansii": "/careers",
     "/news_/news": "/insights",
   };
   for (const [from, to] of Object.entries(expected)) assert.equal(destination(from), to, from);
-  // /products — страница продуктов нового сайта: общее правило старых адресов её не перехватывает.
+  // /products и /products/<slug> — страницы нового сайта: правила старых адресов их не перехватывают,
+  // в том числе старые адреса, совпавшие с новыми.
   assert.equal(destination("/products"), undefined);
+  for (const slug of slugs) assert.equal(destination(`/products/${slug}`), undefined, `/products/${slug}`);
+  for (const slug of ["cofs", "hex-rays", "smartcommand", "osiris"]) assert.ok(slugs.has(slug), slug);
+  // Каталог «Решения» слит с «Продуктами»: адрес страницы сохраняется.
+  assert.ok(legacyRedirects.some((rule) => rule.source === "/solutions/:slug" && rule.destination === "/products/:slug"));
   for (const rule of legacyRedirects) {
-    const slug = rule.destination.match(/^\/solutions\/(.+)$/)?.[1];
+    assert.notEqual(rule.source, rule.destination, `${rule.source} redirects to itself`);
+    const slug = rule.destination.match(/^\/products\/([^/:]+)$/)?.[1];
     if (slug) assert.ok(slugs.has(slug), `${rule.source} → unknown ${rule.destination}`);
   }
   // A specific address must come before the catch-all of its section, or it is never reached.
   const order = legacyRedirects.map((rule) => rule.source);
-  assert.ok(order.indexOf("/products/csg") < order.indexOf("/products/:path+"));
-  assert.ok(order.indexOf("/products/osiris") < order.indexOf("/products/:path+"));
+  assert.ok(order.indexOf("/products/csg/sh300-qct1250") < order.indexOf("/products/:section/:path+"));
   assert.ok(order.indexOf("/services/vds_vps") < order.indexOf("/services/:path*"));
 });

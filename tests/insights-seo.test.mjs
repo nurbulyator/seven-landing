@@ -45,7 +45,7 @@ test("the main text of a CMS material is shown, as plain paragraphs", async () =
   const text = await read("src/site/components/entry-text.tsx");
   assert.match(text, /split\(\/\\n\\s\*\\n\/\)/, "a blank line separates paragraphs");
   assert.doesNotMatch(text, /dangerouslySetInnerHTML/, "an editor's text is never rendered as markup");
-  for (const page of ["src/app/(site)/directions/[slug]/page.tsx", "src/app/(site)/solutions/[slug]/page.tsx"]) {
+  for (const page of ["src/app/(site)/directions/[slug]/page.tsx"]) {
     const source = await read(page);
     assert.match(source, /body = entry\?\.body \?\? null/, `${page} drops the CMS text`);
     // A body that holds only a card picture leaves no empty band behind.
@@ -62,7 +62,7 @@ test("a Cyrillic slug reaches its material", async () => {
   assert.equal(routeSlug(encodeURIComponent(slug)), slug);
   assert.equal(routeSlug("automation"), "automation");
   assert.equal(routeSlug("%E0%A4%A"), "%E0%A4%A", "a malformed escape must not throw");
-  for (const page of ["src/app/(site)/directions/[slug]/page.tsx", "src/app/(site)/solutions/[slug]/page.tsx", "src/app/(site)/insights/[slug]/page.tsx"]) {
+  for (const page of ["src/app/(site)/directions/[slug]/page.tsx", "src/app/(site)/products/[slug]/page.tsx", "src/app/(site)/insights/[slug]/page.tsx"]) {
     const source = await read(page);
     assert.equal((source.match(/const slug = routeSlug\(\(await params\)\.slug\);/g) ?? []).length, 2, `${page} reads the slug raw`);
     assert.doesNotMatch(source, /const \{ slug \} = await params/);
@@ -78,11 +78,11 @@ test("every page of the Kazakhstan site has its own title, description and canon
 
   // Server pages export their own; the lists of directions, solutions and
   // vacancies are rendered on the server now, CMS entries included.
-  for (const name of ["company", "contacts", "partnership", "support", "privacy", "insights", "directions", "solutions", "careers", "request"]) {
+  for (const name of ["company", "contacts", "partnership", "support", "privacy", "insights", "directions", "products", "careers", "request"]) {
     assert.match(await read(`src/app/(site)/${name}/page.tsx`), new RegExp(`pageMetadata\\(\\{\\s*path: "/${name}"`), `/${name} has no metadata`);
     assert.doesNotMatch(await read(`src/app/(site)/${name}/page.tsx`), /^"use client"/, `/${name} must render on the server`);
   }
-  for (const page of ["src/app/(site)/directions/[slug]/page.tsx", "src/app/(site)/solutions/[slug]/page.tsx"]) {
+  for (const page of ["src/app/(site)/directions/[slug]/page.tsx", "src/app/(site)/products/[slug]/page.tsx"]) {
     assert.match(await read(page), /export async function generateMetadata/);
   }
   assert.match(await read("src/app/(site)/page.tsx"), /canonical: "\/"/);
@@ -91,7 +91,10 @@ test("every page of the Kazakhstan site has its own title, description and canon
 test("the sitemap lists what the editors published", async () => {
   const sitemap = await read("src/app/sitemap.ts");
   // Only what a sitemap needs — no entry text — and alongside the Czech catalogue.
-  for (const collection of ["direction", "solution", "insight"]) assert.match(sitemap, new RegExp(`publishedListing\\("${collection}", SITEMAP_LIMIT\\)`));
+  for (const collection of ["direction", "insight"]) assert.match(sitemap, new RegExp(`publishedListing\\("${collection}", SITEMAP_LIMIT\\)`));
+  // «Решения» из CMS своих страниц не имеют: каталог — «Продукты» из кода.
+  assert.doesNotMatch(sitemap, /publishedListing\("solution"/);
+  assert.doesNotMatch(sitemap, /"\/solutions/);
   // The Czech catalogue is read in the same Promise.all — unless the section has its own domain and sitemap.
   assert.match(sitemap, /Promise\.all\(\[\s*sectionOrigins\.cz \? \[\] : czSitemap\(\)/);
   assert.match(await read("src/site/sections/sitemaps.ts"), /await getLiveProductSlugs\(\)/);

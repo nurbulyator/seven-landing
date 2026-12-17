@@ -3,7 +3,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 
-import { RIBBON_SOFT_MIX } from "@/components/home/heroVariant";
 import {
   buildRibbon,
   SEVEN_FRAME_STROKE,
@@ -289,9 +288,20 @@ const morphFragment = /* glsl */ `
 `;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+// На высоком экране центр короткого ролика оказывается посередине окна раньше,
+// чем его верх дойдёт до отметки 12%. К этому моменту раскрытие уже закончено.
+export function reelProgress(rect: DOMRect, vh: number) {
+  const end = Math.max(vh * 0.12, (vh - rect.height) / 2);
+  return clamp01((vh * 0.98 - rect.top) / (vh * 0.98 - end));
+}
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-export function PageGL({ ribbon: steps, children }: { ribbon: RibbonStep[]; children: ReactNode }) {
+/**
+ * ribbonHidden — ленту не рисовать: маршрут считается как обычно (по нему раскрывается ролик
+ * и идут DOM-эффекты), но сама лента и её рельеф на полотне не видны.
+ */
+export function PageGL({ ribbon: steps, ribbonHidden = false, children }: { ribbon: RibbonStep[]; ribbonHidden?: boolean; children: ReactNode }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [state] = useState(() => ({ seq: new Set<SeqEntry>(), morph: new Set<MorphEntry>(), version: 0 }));
   const [registry] = useState<Registry>(() => ({
@@ -602,10 +612,7 @@ export function PageGL({ ribbon: steps, children }: { ribbon: RibbonStep[]; chil
           ribbon.setStyle("band");
           appliedStyle = "band";
         }
-        // временный переключатель первого экрана (<html data-ribbon>): «прозрачнее» или «убрать»
-        const ribbonMode = root.dataset.ribbon;
-        ribbon.setMix(ribbonMode === "soft" ? RIBBON_SOFT_MIX : 1);
-        ribbonGroup.visible = ribbonMode !== "off";
+        ribbonGroup.visible = !ribbonHidden;
         const u = ribbon.mesh.material.uniforms;
         u.uReveal.value = hold ? finReveal : 0;
         u.uFlatten.value = hold ? finFlatten : 0;
@@ -816,7 +823,8 @@ export function PageGL({ ribbon: steps, children }: { ribbon: RibbonStep[]; chil
         const u = m.mesh.material.uniforms;
         // полёт: начинается, когда большая карточка входит снизу, кончается у верха экрана
         const delay = m.entry.delay ?? 0;
-        const p = clamp01(((vh * 0.98 - rb.top) / (vh * 0.86) - delay) / (1 - delay));
+        const progress = m.entry.manual ? reelProgress(rb, vh) : (vh * 0.98 - rb.top) / (vh * 0.86);
+        const p = clamp01((progress - delay) / (1 - delay));
         const visible = (ra.bottom > -40 && ra.top < vh + 40) || (rb.bottom > -40 && rb.top < vh + 40) || (p > 0 && p < 1);
         m.mesh.visible = visible;
         if (!visible) continue;
@@ -905,7 +913,7 @@ export function PageGL({ ribbon: steps, children }: { ribbon: RibbonStep[]; chil
       renderer.dispose();
       delete root.dataset.gl;
     };
-  }, [state, steps]);
+  }, [state, steps, ribbonHidden]);
 
   return (
     <Ctx.Provider value={registry}>

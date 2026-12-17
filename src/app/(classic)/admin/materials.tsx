@@ -236,7 +236,7 @@ export function MaterialEditor({ entry, collection, assets, onClose, onSave, onR
   const titleError = touched && !draft.title.trim() ? "Укажите заголовок" : "";
   const slug = normaliseSlug(draft.slug || draft.title);
   const path = collectionPaths[draft.collection];
-  const hasPage = ["direction", "solution", "insight"].includes(draft.collection);
+  const hasPage = ["direction", "insight"].includes(draft.collection);
   const address = path ? (hasPage ? `${path}/${slug}` : path) : `/${slug}`;
   const set = <K extends keyof EntryDraft>(key: K, value: EntryDraft[K]) => setDraft((current) => ({ ...current, [key]: value }));
 

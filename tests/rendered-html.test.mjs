@@ -152,17 +152,19 @@ test("an unknown catalog slug is a real 404, not a 200 with an empty shell", asy
   // would be cached and could drop a real page from search, a 5xx is retried.
   // Either way, never a 200.
   const databaseUp = (await fetch(`${BASE}/api/health`)).status === 200;
-  for (const path of ["/directions/nope", "/solutions/nope", "/directions/%20"]) {
+  for (const path of ["/directions/nope", "/directions/%20"]) {
     const response = await render(path);
     if (databaseUp) assert.equal(response.status, 404, `${path} answered ${response.status}`);
     else assert.ok(response.status >= 500, `${path} answered ${response.status} without a database`);
   }
 
   // Real slugs must not have been caught by the same change.
-  for (const path of ["/directions/business-automation", "/directions/supply", "/solutions/vds-vps"]) {
+  for (const path of ["/directions/business-automation", "/directions/supply", "/products/vds-vps"]) {
     const response = await render(path);
     assert.equal(response.status, 200, `${path} answered ${response.status}`);
   }
+  // The product catalogue is all in code: an unknown slug is a 404 without asking the database.
+  assert.equal((await render("/products/nope")).status, 404);
 });
 
 test("the 404 response carries the branded page, not an empty body", async (t) => {
@@ -180,7 +182,7 @@ test("the 404 response carries the branded page, not an empty body", async (t) =
   // response either way, so assert on the payload rather than on markup.
   if (body) {
     assert.match(body, /Такой страницы/);
-    for (const href of ["/directions", "/solutions", "/contacts"]) {
+    for (const href of ["/directions", "/products", "/contacts"]) {
       assert.ok(body.includes(href), `404 does not link to ${href}`);
     }
   }
@@ -194,7 +196,7 @@ test("the 404 response carries the branded page, not an empty body", async (t) =
 });
 
 test("the catalog pages read the database directly, not their own API", async () => {
-  for (const file of ["src/app/(site)/directions/[slug]/page.tsx", "src/app/(site)/solutions/[slug]/page.tsx"]) {
+  for (const file of ["src/app/(site)/directions/[slug]/page.tsx"]) {
     const source = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
     // A server component fetching its own route needs an absolute origin, pays
     // a second round trip, and turns a database outage into a fetch failure.
@@ -237,25 +239,40 @@ test("direction pages explain their work rather than just technology tags", asyn
   }
 });
 
-test("the catalogue includes a filter for services alongside hardware and software", async () => {
-  const html = (await (await render("/solutions")).text()).replace(/<script[^>]*>[\s\S]*?<\/script>/g, "");
-  assert.match(html, /<button[^>]*>Сервис<\/button>/);
-  assert.match(html, /href="\/solutions\/it-service-management"/);
+test("products list hardware and software; services live on their directions", async () => {
+  const html = (await (await render("/products")).text()).replace(/<script[^>]*>[\s\S]*?<\/script>/g, "");
+  assert.match(html, /<button[^>]*>Оборудование<\/button>/);
+  assert.match(html, /href="\/products\/computers-accessories"/);
+  assert.doesNotMatch(html, /href="\/products\/vds-vps"/);
+  const infra = (await (await render("/directions/infrastructure")).text()).replace(/<script[^>]*>[\s\S]*?<\/script>/g, "");
+  assert.match(infra, /href="\/products\/vds-vps"/);
+  const support = (await (await render("/support")).text()).replace(/<script[^>]*>[\s\S]*?<\/script>/g, "");
+  assert.match(support, /href="\/products\/it-service-management"/);
+  // A service page leads back to its direction, not to a catalogue that no longer exists.
+  const vds = (await (await render("/products/vds-vps")).text()).replace(/<script[^>]*>[\s\S]*?<\/script>/g, "");
+  assert.match(vds, /href="\/directions\/infrastructure"/);
+  assert.doesNotMatch(vds, /href="\/solutions/);
 });
 
 test("old sevenhills.kz product addresses redirect permanently to the new product pages", async () => {
   const response = await fetch(`${BASE}/products/csg`, { redirect: "manual" });
   assert.equal(response.status, 308);
-  assert.equal(new URL(response.headers.get("location"), BASE).pathname, "/solutions/computers-accessories");
+  assert.equal(new URL(response.headers.get("location"), BASE).pathname, "/products/computers-accessories");
+  // The former «Решения» catalogue keeps its addresses alive.
+  for (const [from, to] of [["/solutions", "/products"], ["/solutions/vds-vps", "/products/vds-vps"]]) {
+    const moved = await fetch(`${BASE}${from}`, { redirect: "manual" });
+    assert.equal(moved.status, 308, from);
+    assert.equal(new URL(moved.headers.get("location"), BASE).pathname, to, from);
+  }
   const pdf = await fetch(`${BASE}/catalog/docs/seven-hills-sh-series-datasheet.pdf`, { method: "HEAD" });
   assert.equal(pdf.status, 200);
 });
 
 test("the computers page carries the product lines, photos and the datasheet", async () => {
-  const html = await (await render("/solutions/computers-accessories")).text();
+  const html = await (await render("/products/computers-accessories")).text();
   for (const line of ["SEVEN HILLS серии SH50", "Моноблоки SEVEN HILLS серии SH50", "Ноутбуки SEVEN HILLS серии SH70", "Trust Loader"]) assert.ok(html.includes(line), line);
   assert.match(html, /href="\/catalog\/docs\/seven-hills-sh-series-datasheet\.pdf"/);
   assert.match(html, /_next\/image\?url=%2Fcatalog%2Fsh70-laptop\.webp/);
-  const specs = await (await render("/solutions/sh300-qct")).text();
+  const specs = await (await render("/products/sh300-qct")).text();
   assert.match(specs, /Intel Core i5-14500 vPro/);
 });

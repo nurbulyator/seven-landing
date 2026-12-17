@@ -39,7 +39,7 @@ const menu: readonly { id: SectionId; label: string; icon: typeof LayoutDashboar
   { id: "home", label: HOME, icon: House, description: "Тексты и картинки главной 7hills.kz" },
   { id: "products", label: PRODUCTS, icon: Boxes, description: "Страницы каталога: тексты, фото, документы и контакты" },
   { id: "direction", label: "Направления", icon: Compass, description: "Каталог направлений на сайте" },
-  { id: "solution", label: "Решения", icon: Package, description: "Каталог решений на сайте" },
+  { id: "solution", label: "Решения", icon: Package, description: "Архив: на сайте не выводятся, каталог — в «Продукты и услуги»" },
   { id: "insight", label: "Инсайты", icon: Newspaper, description: "Новости и статьи" },
   { id: "career", label: "Вакансии", icon: Briefcase, description: "Открытые вакансии на странице «Карьера»" },
   { id: "requests", label: "Заявки", icon: Inbox, description: "Обращения из форм сайтов" },

@@ -19,7 +19,7 @@ export function SubpageNav() {
     <>
       <nav className={open ? "nav-open" : ""} aria-label="Основная навигация">
         <Link href="/directions" onClick={close}>Направления</Link>
-        <Link href="/solutions" onClick={close}>Решения</Link>
+        <Link href="/products" onClick={close}>Продукты</Link>
         <Link href="/company" onClick={close}>Компания</Link>
         <Link href="/insights" onClick={close}>Новости</Link>
         <Link href="/contacts" onClick={close}>Контакты</Link>

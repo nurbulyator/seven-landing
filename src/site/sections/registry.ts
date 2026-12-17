@@ -127,7 +127,7 @@ const productsPages: readonly SectionPage[] = Object.entries(productsContent.pag
   id: slug,
   label: page.title,
   prefixes: [`pages.${slug}`],
-  href: () => `/solutions/${slug}`,
+  href: () => `/products/${slug}`,
 }));
 
 /** Every photograph, logo and screenshot of those pages. */
@@ -224,7 +224,7 @@ export const sectionRegistry = {
       legalName: "Seven Hills of Kazakhstan",
       place: "Астана, Казахстан",
       domain: "7hills.kz",
-      home: "/solutions",
+      home: "/products",
     },
     locales: ["ru"] as readonly string[],
     pages: productsPages,

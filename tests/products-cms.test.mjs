@@ -108,10 +108,9 @@ test("the site reads the product pages from the CMS, and the CMS edits them with
   const live = await read("src/site/content/live.ts");
   assert.match(live, /readOverrides\("products", "ru"\)/);
   assert.match(live, /readCatalogue\("products"\)/);
-  assert.match(await read("src/app/(site)/solutions/[slug]/page.tsx"), /await getLiveProduct\(slug\)/);
-  assert.match(await read("src/app/(site)/solutions/page.tsx"), /shippedCatalogEntries\(\)/);
+  assert.match(await read("src/app/(site)/products/[slug]/page.tsx"), /await getLiveProduct\(slug\)/);
   assert.match(await read("src/app/(site)/products/page.tsx"), /shippedCatalogEntries\(\)/);
-  assert.match(await read("src/app/(site)/solutions/catalog-entries.ts"), /getLiveProducts\(\)/);
+  assert.match(await read("src/app/(site)/products/catalog-entries.ts"), /getLiveProducts\(\)/);
   assert.match(await read("src/app/(site)/directions/[slug]/page.tsx"), /getLiveProducts\(\)/);
 
   const registry = await read("src/site/sections/registry.ts");
@@ -131,5 +130,5 @@ test("the site reads the product pages from the CMS, and the CMS edits them with
   const frame = await read("src/app/(site)/admin/preview/products/product-preview.tsx");
   assert.match(frame, /usePreviewDraft\(initial, render, selectors\)/);
   assert.match(frame, /<ProductPageView /);
-  assert.match(await read("src/app/(site)/solutions/[slug]/page.tsx"), /<ProductPageView /);
+  assert.match(await read("src/app/(site)/products/[slug]/page.tsx"), /<ProductPageView /);
 });

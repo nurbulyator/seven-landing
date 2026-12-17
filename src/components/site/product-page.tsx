@@ -4,6 +4,18 @@ import { productCategories } from "@/components/site/nav";
 import { ButtonLink, ListCard, PageShell, Section, Split, TextCard } from "@/components/site/page-kit";
 import { ContactLines, DocLinks, ProductBlocks, ProductCover, ProductNote } from "@/components/site/product-blocks";
 import type { ProductContent } from "@/site/content/products";
+import { solutions } from "@/site/site-content";
+
+/**
+ * Куда ведёт «назад» со страницы каталога: оборудование и собственное ПО — в «Продукты»,
+ * услуга — на страницу своего направления (IT Service Management — на «Поддержку 24/7»).
+ */
+export function productBackLink(category: string, direction: string) {
+  if ((productCategories as readonly string[]).includes(category)) return { href: "/products", label: "Все продукты" };
+  if (direction === "Поддержка 24/7") return { href: "/support", label: "Поддержка 24/7" };
+  const home = solutions.find((entry) => entry.label === direction);
+  return home ? { href: `/directions/${home.slug}`, label: home.label } : { href: "/directions", label: "Все направления" };
+}
 
 /**
  * Страница продукта или услуги каталога целиком: первый экран, разделы описания, документы,
@@ -14,9 +26,7 @@ import type { ProductContent } from "@/site/content/products";
  */
 export function ProductPageView({ page, category, direction, children }: { page: ProductContent; category: string; direction: string; children?: ReactNode }) {
   const docs = page.docs?.length ? page.docs : undefined;
-  // оборудование и собственное ПО — раздел «Продукты», услуги — «Решения»
-  const product = (productCategories as readonly string[]).includes(category);
-  const back = product ? { href: "/products", label: "Все продукты" } : { href: "/solutions", label: "Все решения" };
+  const back = productBackLink(category, direction);
   return (
     <PageShell eyebrow={`${category} · ${direction}`} title={page.title} lead={page.lead || undefined} back={back}>
       {children}
