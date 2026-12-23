@@ -3,9 +3,8 @@
 # The server's own nginx terminates TLS and proxies to the app on loopback
 # (deploy/nginx/), so this stack publishes no public ports.
 #
-# Every value comes from `.env` in this directory. Compose reads that file both
-# for ${...} interpolation here and, via env_file, as the app's environment —
-# one file, so the database URL and the Postgres password cannot drift apart.
+# Pass only the variables each service uses. Deployments on a public domain
+# use separate migration and storage credentials (docs/SECURITY.md).
 #
 # Images are built on the server by scripts/deploy.sh, which tags the release
 # it switches to as `:current`.
@@ -15,7 +14,38 @@ services:
   app:
     image: ${APP_IMAGE:-seven-hills-site:current}
     restart: unless-stopped
-    env_file: .env
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    environment:
+      DATABASE_MIGRATED: "true"
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+      DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-10}
+      DATABASE_SSL: ${DATABASE_SSL:-false}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?set NEXT_PUBLIC_SITE_URL}
+      NEXT_PUBLIC_AE_SITE_URL: ${NEXT_PUBLIC_AE_SITE_URL:-}
+      NEXT_PUBLIC_CZ_SITE_URL: ${NEXT_PUBLIC_CZ_SITE_URL:-}
+      CMS_ADMIN_EMAILS: ${CMS_ADMIN_EMAILS:-}
+      CMS_TOTP_KEY: ${CMS_TOTP_KEY:-}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      REVALIDATE_TOKEN: ${REVALIDATE_TOKEN:-}
+      MEDIA_BUCKET: ${MEDIA_BUCKET:-}
+      MEDIA_ENDPOINT: ${MEDIA_ENDPOINT:-}
+      MEDIA_ACCESS_KEY_ID: ${MEDIA_ACCESS_KEY_ID:-}
+      MEDIA_SECRET_ACCESS_KEY: ${MEDIA_SECRET_ACCESS_KEY:-}
+      MEDIA_REGION: ${MEDIA_REGION:-us-east-1}
+      MEDIA_FORCE_PATH_STYLE: ${MEDIA_FORCE_PATH_STYLE:-true}
+      YANDEX_METRIKA_COUNTER_ID: ${YANDEX_METRIKA_COUNTER_ID:-}
+      YANDEX_METRIKA_TOKEN: ${YANDEX_METRIKA_TOKEN:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      REQUEST_NOTIFY_EMAIL_FROM: ${REQUEST_NOTIFY_EMAIL_FROM:-}
+      REQUEST_NOTIFY_EMAIL_TO: ${REQUEST_NOTIFY_EMAIL_TO:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -52,14 +82,20 @@ services:
       retries: 12
 
   minio:
-    # Pinned: the server cannot reach Docker Hub, so the stack runs on images
-    # already present there. This release is the one the other stacks use.
-    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
+    # Retain the Docker service name and volume for MinIO compatibility.
+    profiles: ["local-storage"]
+    image: pgsty/silo:RELEASE.2026-12-16T00-00-00Z@sha256:e4c99e238f95c277084ff4ea3d1767cda5cd53739d1405d86f5bb6cfa5022d8f
     restart: unless-stopped
-    command: server /data --console-address ":9001"
+    security_opt: ["no-new-privileges:true"]
+    command:
+      - sh
+      - -ec
+      - |
+        : "$${MINIO_ROOT_USER:?set MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD}"
+        exec silo server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${MEDIA_ACCESS_KEY_ID:?set MEDIA_ACCESS_KEY_ID}
-      MINIO_ROOT_PASSWORD: ${MEDIA_SECRET_ACCESS_KEY:?set MEDIA_SECRET_ACCESS_KEY}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-}
     volumes:
       - minio-data:/data
     # Console on loopback only: reach it through an SSH tunnel, never the
@@ -67,7 +103,7 @@ services:
     ports:
       - "127.0.0.1:${MINIO_CONSOLE_PORT:-3231}:9001"
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/ready"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -76,10 +112,54 @@ services:
   migrate:
     image: ${MIGRATE_IMAGE:-seven-hills-site-migrate:current}
     profiles: ["tools"]
-    env_file: .env
+    environment:
+      DATABASE_URL: ${MIGRATION_DATABASE_URL:?set MIGRATION_DATABASE_URL}
     depends_on:
       postgres:
         condition: service_healthy
+
+  # Only the operator container may provision accounts. It does not have
+  # session signing or S3 keys. The preflight uses the restricted web role.
+  editor:
+    image: ${MIGRATE_IMAGE:-seven-hills-site-migrate:current}
+    profiles: ["tools"]
+    # A provisioning QR is a secret. Never forward it to a Docker log driver.
+    logging: { driver: "none" }
+    entrypoint: ["node", "--experimental-strip-types", "scripts/cms-editor.mjs"]
+    environment:
+      DATABASE_URL: ${MIGRATION_DATABASE_URL:?set MIGRATION_DATABASE_URL}
+      DATABASE_SSL: ${DATABASE_SSL:-false}
+      CMS_ADMIN_EMAILS: ${CMS_ADMIN_EMAILS:-}
+      CMS_TOTP_KEY: ${CMS_TOTP_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  check-access:
+    image: ${MIGRATE_IMAGE:-seven-hills-site-migrate:current}
+    profiles: ["tools"]
+    command: ["node", "--experimental-strip-types", "scripts/cms-editor.mjs", "--check"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+      DATABASE_SSL: ${DATABASE_SSL:-false}
+      CMS_ADMIN_EMAILS: ${CMS_ADMIN_EMAILS:-}
+      CMS_TOTP_KEY: ${CMS_TOTP_KEY:-}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  check-storage:
+    image: ${MIGRATE_IMAGE:-seven-hills-site-migrate:current}
+    profiles: ["tools"]
+    command: ["node", "--experimental-strip-types", "scripts/check-storage.mjs"]
+    environment:
+      MEDIA_BUCKET: ${MEDIA_BUCKET:-}
+      MEDIA_ENDPOINT: ${MEDIA_ENDPOINT:-}
+      MEDIA_ACCESS_KEY_ID: ${MEDIA_ACCESS_KEY_ID:-}
+      MEDIA_SECRET_ACCESS_KEY: ${MEDIA_SECRET_ACCESS_KEY:-}
+      MEDIA_REGION: ${MEDIA_REGION:-us-east-1}
+      MEDIA_FORCE_PATH_STYLE: ${MEDIA_FORCE_PATH_STYLE:-true}
 
 volumes:
   postgres-data:

@@ -112,8 +112,9 @@ export function getPool(): Pool {
   }
   const created = new Pool({
     connectionString,
+    connectionTimeoutMillis: 5000,
     max: Number(process.env.DATABASE_POOL_MAX ?? 10),
-    ssl: process.env.DATABASE_SSL === "true" ? { rejectUnauthorized: false } : undefined,
+    ssl: process.env.DATABASE_SSL === "true" ? { rejectUnauthorized: true } : undefined,
   });
   cache.__sevenHillsPool = created;
   return created;

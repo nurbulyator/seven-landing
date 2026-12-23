@@ -34,12 +34,43 @@ app_port="$(env_value APP_PORT)"
 base_path="$(env_value NEXT_PUBLIC_SITE_URL | sed -E 's#^[a-z]+://[^/]*##; s#/+$##')"
 app_url="http://127.0.0.1:${app_port:-3230}${base_path}"
 
+endpoint="$(env_value MEDIA_ENDPOINT)"
+if [[ "$endpoint" == "http://minio:9000" ]]; then
+  compose+=(--profile local-storage)
+fi
+
+if [[ "$(env_value NEXT_PUBLIC_SITE_URL)" != https://* ||
+      -z "$(env_value MIGRATION_DATABASE_URL)" ||
+      "$(env_value MIGRATION_DATABASE_URL)" == "$(env_value DATABASE_URL)" ]]; then
+  echo "✗ Use HTTPS and a separate migration role. See docs/SECURITY.md" >&2
+  exit 1
+fi
+if [[ "$endpoint" == "http://minio:9000" ]]; then
+  if [[ -z "$(env_value MINIO_ROOT_USER)" || -z "$(env_value MINIO_ROOT_PASSWORD)" ||
+        "$(env_value MINIO_ROOT_USER)" == "$(env_value MEDIA_ACCESS_KEY_ID)" ||
+        "$(env_value MINIO_ROOT_PASSWORD)" == "$(env_value MEDIA_SECRET_ACCESS_KEY)" ]]; then
+    echo "✗ Configure separate Silo and web credentials. See docs/SECURITY.md" >&2
+    exit 1
+  fi
+elif [[ -n "$endpoint" && "$endpoint" != https://* ]]; then
+  echo "✗ Use HTTPS for external S3 storage" >&2
+  exit 1
+fi
+
 echo "→ release ${TAG}"
 
 # NEXT_PUBLIC_* values are compiled into the client bundle, so they are build
 # inputs and come from the server's .env, the same file the app runs with.
 # A release already built here is reused: that is what makes a rollback quick.
-if docker image inspect "$APP_REPO:$TAG" "$MIGRATE_REPO:$TAG" > /dev/null 2>&1; then
+if [[ -n "${REGISTRY:-}" ]]; then
+  # GitLab builds the images on its runner. Pull immutable revision tags only.
+  [[ "$TAG" =~ ^[0-9a-f]{40}$ ]] || exit 1
+  for source in "$REGISTRY:$TAG" "$REGISTRY/migrate:$TAG"; do
+    docker pull "$source"
+  done
+  docker tag "$REGISTRY:$TAG" "$APP_REPO:$TAG"
+  docker tag "$REGISTRY/migrate:$TAG" "$MIGRATE_REPO:$TAG"
+elif docker image inspect "$APP_REPO:$TAG" "$MIGRATE_REPO:$TAG" > /dev/null 2>&1; then
   echo "→ images ${TAG} already built, reusing them"
 else
   if [[ "$(git -C "$SOURCE" describe --tags --exact-match 2> /dev/null)" != "$TAG" ]]; then
@@ -61,11 +92,26 @@ else
   done
 fi
 
-cp "$SOURCE/docker-compose.prod.yml" "$DEPLOY_PATH/compose.yaml"
+# An image built for another origin will reject login and may serve a different basePath.
+for name in NEXT_PUBLIC_SITE_URL NEXT_PUBLIC_AE_SITE_URL NEXT_PUBLIC_CZ_SITE_URL; do
+  compiled="$(docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$APP_REPO:$TAG" | sed -n "s/^$name=//p")"
+  if [[ "$compiled" != "$(env_value "$name")" ]]; then
+    echo "✗ Rebuild for this server: $name differs" >&2
+    exit 1
+  fi
+done
+install -m 600 "$SOURCE/docker-compose.prod.yml" "$DEPLOY_PATH/compose.yaml"
 
 # Migrations run while the previous release is still serving, so a schema
 # change has to stay readable by the old code until the swap below.
 MIGRATE_IMAGE="$MIGRATE_REPO:$TAG" "${compose[@]}" run --rm migrate
+MIGRATE_IMAGE="$MIGRATE_REPO:$TAG" "${compose[@]}" run --rm -T check-access
+if [[ "$endpoint" == "http://minio:9000" ]]; then
+  "${compose[@]}" up -d --wait minio
+fi
+if [[ -n "$endpoint" || -n "$(env_value MEDIA_BUCKET)" ]]; then
+  MIGRATE_IMAGE="$MIGRATE_REPO:$TAG" "${compose[@]}" run --rm -T check-storage
+fi
 docker tag "$MIGRATE_REPO:$TAG" "$MIGRATE_REPO:current"
 
 # --wait blocks on the container healthchecks and exits non-zero if the new
@@ -92,7 +138,7 @@ echo
 # visit rebuilds, the second confirms.
 token="$(env_value REVALIDATE_TOKEN)"
 if [[ -n "$token" ]]; then
-  curl -fsS -X POST -H "Authorization: Bearer $token" "$app_url/api/revalidate"
+  printf 'Authorization: Bearer %s\n' "$token" | curl -fsS -X POST -H @- "$app_url/api/revalidate"
   echo
   for pass in 1 2; do
     # The home page as "" — under a basePath `/site/` is answered with a redirect.

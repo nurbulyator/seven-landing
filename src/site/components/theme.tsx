@@ -61,9 +61,9 @@ export function setTheme(next: Theme, key: string = THEME_KEY) {
  * Applies the saved theme before first paint, so a light-theme visitor never
  * sees a dark flash. Kept tiny and dependency-free on purpose.
  */
-export function ThemeScript() {
+export function ThemeScript({ nonce }: { nonce?: string }) {
   const script = `(function(){var c=false;try{c=new RegExp(${JSON.stringify(CMS_PATH_PATTERN)}).test(location.pathname);var t=localStorage.getItem(c?${JSON.stringify(CMS_THEME_KEY)}:${JSON.stringify(THEME_KEY)});document.documentElement.dataset.theme=(t==="light"||t==="dark")?t:(c?"light":"dark");}catch(e){document.documentElement.dataset.theme=c?"light":"dark";}})();`;
-  return <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: script }} />;
+  return <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: script }} />;
 }
 
 /** `cms` switches the CMS theme (the sign-in screens) and leaves the site's alone. */

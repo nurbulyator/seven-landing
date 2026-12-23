@@ -144,7 +144,7 @@ test("an old stored value does not block saving the other settings", async () =>
 
 test("the device rule is decided once, before the first paint", async () => {
   const layout = await read("src/app/(classic)/layout.tsx");
-  assert.match(layout, /<head><style dangerouslySetInnerHTML=\{\{ __html: fontFaceCss \}\} \/><ThemeScript \/><EnvironmentScript \/><\/head>/);
+  assert.match(layout, /<head><style dangerouslySetInnerHTML=\{\{ __html: fontFaceCss \}\} \/><ThemeScript nonce=\{nonce\} \/><EnvironmentScript nonce=\{nonce\} \/><\/head>/);
 
   // The pre-paint script, run as a browser would: the same rule as the scene.
   const { environmentScript, isWeakDevice } = await import("../src/site/lib/device.ts");
@@ -176,7 +176,7 @@ test("a deploy refreshes the pages and the sitemap from the CMS", async () => {
   // The token lives in the server's .env only; the deploy script reads it there.
   const deploy = await read("scripts/deploy.sh");
   assert.match(deploy, /token="\$\(env_value REVALIDATE_TOKEN\)"/);
-  assert.match(deploy, /curl -fsS -X POST -H "Authorization: Bearer \$token" "\$app_url\/api\/revalidate"/);
+  assert.match(deploy, /curl -fsS -X POST -H @- "\$app_url\/api\/revalidate"/);
   assert.match(await read(".github/workflows/release.yml"), /bash scripts\/deploy\.sh/);
   assert.match(await read(".env.example"), /^REVALIDATE_TOKEN=/m);
 });

@@ -1,3 +1,4 @@
+import { readEditorJson } from "../../../../site/lib/request-security";
 import { revalidatePath } from "next/cache";
 import { getCmsAccess } from "../../../../site/cms-access";
 import { emptyCatalogue, readCatalogue } from "../../../../site/sections/catalogue";
@@ -145,8 +146,8 @@ export async function PUT(request: Request) {
   const access = await getCmsAccess();
   if (!access.allowed) return noAccess();
 
-  let input: Record<string, unknown>;
-  try { input = await request.json(); } catch { return Response.json({ error: "Некорректные данные" }, { status: 400 }); }
+  const input = await readEditorJson(request);
+  if (input instanceof Response) return input;
 
   const section = typeof input.section === "string" ? input.section : "";
   const locale = typeof input.locale === "string" ? input.locale : "";

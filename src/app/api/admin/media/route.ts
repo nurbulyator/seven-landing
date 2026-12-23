@@ -1,6 +1,7 @@
+import { readEditorJson, readForm, rejectForeignWrite } from "../../../../site/lib/request-security";
 import { getCmsAccess } from "../../../../site/cms-access";
 import { cmsDb } from "../../../../site/cms-store";
-import { isImageType } from "../../../../site/lib/media-types";
+import { cleanImage } from "../../../../site/lib/upload";
 import { deleteMediaObject, mediaStorageConfigured, putMediaObject } from "../../../../site/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -17,23 +18,27 @@ export async function GET() {
 export async function POST(request: Request) {
   const access = await getCmsAccess();
   if (!access.allowed) return Response.json({ error: "Нет доступа к CMS" }, { status: 403 });
-  const form = await request.formData();
+  const rejected = rejectForeignWrite(request);
+  if (rejected) return rejected;
+  const form = await readForm(request, 13 * 1024 * 1024);
+  if (form instanceof Response) return form;
   const file = form.get("file");
-  if (!(file instanceof File) || !isImageType(file.type) || file.size > 12 * 1024 * 1024) return Response.json({ error: "Загрузите изображение до 12 МБ в формате JPG, PNG, WebP или AVIF" }, { status: 400 });
+  const image = file instanceof File ? await cleanImage(file) : null;
+  if (!(file instanceof File) || !image) return Response.json({ error: "Загрузите изображение до 12 МБ и 25 Мп без анимации в формате JPG, PNG, WebP или AVIF" }, { status: 400 });
   if (!mediaStorageConfigured()) return Response.json({ error: "Хранилище медиа временно недоступно" }, { status: 503 });
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]+/g, "-").slice(-120) || "image";
   const objectKey = `cms/${crypto.randomUUID()}-${safeName}`;
   try {
-    await putMediaObject(objectKey, new Uint8Array(await file.arrayBuffer()), file.type);
+    await putMediaObject(objectKey, image, file.type);
   } catch (error) {
     console.error(`media upload ${objectKey}: object storage unavailable`, error);
     return Response.json({ error: "Хранилище медиа временно недоступно" }, { status: 503 });
   }
   const db = await cmsDb();
   const altText = String(form.get("alt") ?? "").trim().slice(0, 300);
-  const result = await db.prepare("INSERT INTO media_assets (object_key, filename, content_type, size_bytes, alt_text, created_by) VALUES (?, ?, ?, ?, ?, ?)").bind(objectKey, file.name.slice(0, 255), file.type, file.size, altText, access.email).run();
+  const result = await db.prepare("INSERT INTO media_assets (object_key, filename, content_type, size_bytes, alt_text, created_by) VALUES (?, ?, ?, ?, ?, ?)").bind(objectKey, file.name.slice(0, 255), file.type, image.length, altText, access.email).run();
   const id = Number(result.meta.last_row_id);
-  await db.prepare("INSERT INTO audit_events (actor_email, action, target, details) VALUES (?, 'media.upload', ?, ?)").bind(access.email, objectKey, JSON.stringify({ filename: file.name, size: file.size })).run();
+  await db.prepare("INSERT INTO audit_events (actor_email, action, target, details) VALUES (?, 'media.upload', ?, ?)").bind(access.email, objectKey, JSON.stringify({ filename: file.name, size: image.length })).run();
   return Response.json({ ok: true, id, objectKey, url: `/api/media/${id}` }, { status: 201 });
 }
 
@@ -46,8 +51,8 @@ function idOf(value: unknown) {
 export async function PATCH(request: Request) {
   const access = await getCmsAccess();
   if (!access.allowed) return Response.json({ error: "Нет доступа к CMS" }, { status: 403 });
-  let input: Record<string, unknown>;
-  try { input = await request.json(); } catch { return Response.json({ error: "Некорректные данные" }, { status: 400 }); }
+  const input = await readEditorJson(request);
+  if (input instanceof Response) return input;
   const id = idOf(input.id);
   if (!id || typeof input.alt !== "string") return Response.json({ error: "Некорректные данные" }, { status: 400 });
   const altText = input.alt.trim().slice(0, 300);
@@ -69,8 +74,8 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   const access = await getCmsAccess();
   if (!access.allowed) return Response.json({ error: "Нет доступа к CMS" }, { status: 403 });
-  let input: Record<string, unknown>;
-  try { input = await request.json(); } catch { return Response.json({ error: "Некорректные данные" }, { status: 400 }); }
+  const input = await readEditorJson(request);
+  if (input instanceof Response) return input;
   const id = idOf(input.id);
   if (!id) return Response.json({ error: "Некорректные данные" }, { status: 400 });
   const db = await cmsDb();

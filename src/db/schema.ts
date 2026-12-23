@@ -73,3 +73,14 @@ export const auditEvents = pgTable("audit_events", {
   details: text("details").notNull().default("{}"),
   createdAt: text("created_at").notNull().default(nowText),
 }, (table) => [index("idx_audit_events_created_at").on(table.createdAt)]);
+
+// Provisioned by the operator. Web workers can only update login state.
+export const cmsEditors = pgTable("cms_editors", {
+  email: text("email").primaryKey(),
+  passwordHash: text("password_hash").notNull(),
+  totpEncrypted: text("totp_encrypted").notNull(),
+  lastStep: integer("last_step").notNull(),
+  sessionHash: text("session_hash"),
+  attempts: integer("attempts").notNull().default(0),
+  windowStart: integer("window_start").notNull().default(0),
+});

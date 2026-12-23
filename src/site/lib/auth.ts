@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, scrypt as scryptCallback, timingSafeEqual, type ScryptOptions } from "node:crypto";
+import { createHash, createHmac, randomBytes, scrypt as scryptCallback, timingSafeEqual, type ScryptOptions } from "node:crypto";
 import { promisify } from "node:util";
 import { basePath } from "../site-origin.ts";
 
@@ -10,14 +10,14 @@ const scrypt = promisify(scryptCallback) as (
   options: ScryptOptions,
 ) => Promise<Buffer>;
 
-export const SESSION_COOKIE = "sh_session";
-const SESSION_TTL_SECONDS = 60 * 60 * 12;
+export const SESSION_COOKIE = process.env.NODE_ENV === "production" && !basePath ? "__Host-sh_session" : "sh_session";
+const SESSION_TTL_SECONDS = 60 * 60 * 8;
 const HASH_PREFIX = "scrypt";
 // ":" separates the fields, not "$": dotenv expands $NAME inside .env values,
 // which would silently corrupt the hash before it ever reaches this code.
 const HASH_SEPARATOR = ":";
 
-export type SessionPayload = { email: string; exp: number };
+export type SessionPayload = { email: string; exp: number; sid: string };
 
 function base64url(input: Buffer): string {
   return input.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -39,13 +39,13 @@ function sessionSecret(): Buffer {
   return Buffer.from(secret, "utf8");
 }
 
-/**
- * The key sessions are signed with: the session secret and the editors'
- * password hash together. Rotating the shared password then signs everyone out
- * at once — a password that leaked must not keep its sessions for 12 hours.
- */
+/** A separate signing context invalidates all cookies from the pre-MFA version. */
 function signingKey(): Buffer {
-  return Buffer.concat([sessionSecret(), Buffer.from(`\0${process.env.CMS_PASSWORD_HASH?.trim() ?? ""}`, "utf8")]);
+  return createHmac("sha256", sessionSecret()).update("seven-hills/cms-session/v2").digest();
+}
+
+export function sessionHash(token: string) {
+  return createHash("sha256").update(token).digest("hex");
 }
 
 /** Editors allowed into the CMS, lower-cased. Empty list means nobody. */
@@ -58,7 +58,7 @@ export function allowedEditors(): string[] {
 
 /** `scrypt:N:r:p:salt:hash`, numbers decimal and both blobs base64url. */
 export async function hashPassword(password: string): Promise<string> {
-  const cost = { N: 16384, r: 8, p: 1 };
+  const cost = { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 };
   const salt = randomBytes(16);
   const derived = await scrypt(password.normalize("NFKC"), salt, 64, cost);
   return [HASH_PREFIX, cost.N, cost.r, cost.p, base64url(salt), base64url(derived)].join(HASH_SEPARATOR);
@@ -68,15 +68,16 @@ export async function verifyPassword(password: string, stored: string): Promise<
   const parts = stored.trim().split(HASH_SEPARATOR);
   if (parts.length !== 6 || parts[0] !== HASH_PREFIX) return false;
   const [, rawN, rawR, rawP, rawSalt, rawHash] = parts;
-  const cost = { N: Number(rawN), r: Number(rawR), p: Number(rawP) };
+  const cost = { N: Number(rawN), r: Number(rawR), p: Number(rawP), maxmem: 64 * 1024 * 1024 };
   if (!Number.isInteger(cost.N) || !Number.isInteger(cost.r) || !Number.isInteger(cost.p)) return false;
+  if (cost.N !== 32768 || cost.r !== 8 || cost.p !== 3 || !/^[\w-]{22}$/.test(rawSalt) || !/^[\w-]{86}$/.test(rawHash)) return false;
   const expected = fromBase64url(rawHash);
   const derived = await scrypt(password.normalize("NFKC"), fromBase64url(rawSalt), expected.length, cost);
   return equal(derived, expected);
 }
 
 export function createSessionToken(email: string): { value: string; maxAge: number } {
-  const payload: SessionPayload = { email: email.toLowerCase(), exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS };
+  const payload: SessionPayload = { sid: randomBytes(32).toString("base64url"), email: email.toLowerCase(), exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS };
   const body = base64url(Buffer.from(JSON.stringify(payload), "utf8"));
   const signature = base64url(createHmac("sha256", signingKey()).update(body).digest());
   return { value: `${body}.${signature}`, maxAge: SESSION_TTL_SECONDS };
@@ -88,7 +89,7 @@ export function createSessionToken(email: string): { value: string; maxAge: numb
  * CMS_ADMIN_EMAILS revokes their existing cookie immediately.
  */
 export function readSessionToken(token: string | undefined): SessionPayload | null {
-  if (!token) return null;
+  if (!token || !/^[\w-]+\.[\w-]{43}$/.test(token)) return null;
   const [body, signature] = token.split(".");
   if (!body || !signature) return null;
 
@@ -106,7 +107,7 @@ export function readSessionToken(token: string | undefined): SessionPayload | nu
   } catch {
     return null;
   }
-  if (typeof payload.email !== "string" || typeof payload.exp !== "number") return null;
+  if (!payload || typeof payload.email !== "string" || !Number.isSafeInteger(payload.exp) || typeof payload.sid !== "string" || !/^[\w-]{43}$/.test(payload.sid)) return null;
   if (payload.exp * 1000 <= Date.now()) return null;
   if (!allowedEditors().includes(payload.email.toLowerCase())) return null;
 

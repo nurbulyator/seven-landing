@@ -2,14 +2,12 @@
 
 import { Archive, ArrowDown, ArrowUp, CheckCircle2, Copy, Inbox, Mail, Phone, PlayCircle, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
+import { isEmailAddress, isPhoneNumber, phoneHref } from "../../../site/lib/site-contacts";
 import { api } from "./api";
 import { formatNumber, formatWhen, requestStatusLabels, type CmsRequest } from "./types";
 import { CloseButton, Dialog, EmptyState, SearchField, Segmented, SkeletonRows, StatusBadge, useToast, type BadgeTone } from "./ui";
 
 const statusTones: Record<string, BadgeTone> = { new: "accent", in_progress: "warning", done: "success", archived: "neutral" };
-const isEmail = (contact: string) => contact.includes("@");
-const contactHref = (contact: string) => (isEmail(contact) ? `mailto:${contact}` : `tel:${contact.replace(/[^\d+]/g, "")}`);
-
 export function RequestStatus({ status }: { status: string }) {
   return <StatusBadge tone={statusTones[status] ?? "neutral"}>{requestStatusLabels[status] ?? status}</StatusBadge>;
 }
@@ -28,7 +26,9 @@ function RequestDrawer({ request, onClose, onStatus, busy }: { request: CmsReque
     try { await navigator.clipboard.writeText(request.contact); toast("Контакт скопирован", "info"); }
     catch { toast("Браузер не дал скопировать — выделите контакт вручную", "error"); }
   };
-  const ContactIcon = isEmail(request.contact) ? Mail : Phone;
+  const email = isEmailAddress(request.contact);
+  const href = email ? `mailto:${encodeURIComponent(request.contact).replace("%40", "@")}` : isPhoneNumber(request.contact) ? phoneHref(request.contact) : undefined;
+  const ContactIcon = email ? Mail : Phone;
   return (
     <Dialog label={`Заявка №${request.id}`} onClose={onClose} variant="drawer" size="md">
       <header className="cms-drawer__head">
@@ -38,7 +38,7 @@ function RequestDrawer({ request, onClose, onStatus, busy }: { request: CmsReque
       <div className="cms-drawer__body">
         <div className="cms-contact-card">
           <ContactIcon size={18} strokeWidth={2} aria-hidden="true" />
-          <a href={contactHref(request.contact)}>{request.contact}</a>
+          <a href={href}>{request.contact}</a>
           <button type="button" className="cms-icon-button cms-icon-button--ghost" onClick={() => void copy()} aria-label="Копировать контакт" title="Копировать контакт"><Copy size={15} strokeWidth={2} /></button>
         </div>
         <section className="cms-message">
@@ -58,7 +58,7 @@ function RequestDrawer({ request, onClose, onStatus, busy }: { request: CmsReque
         </div>
       </div>
       <footer className="cms-drawer__actions">
-        <a className="btn" href={contactHref(request.contact)}><ContactIcon size={16} strokeWidth={2} />{isEmail(request.contact) ? "Написать" : "Позвонить"}</a>
+        {href && <a className="btn" href={href}><ContactIcon size={16} strokeWidth={2} />{email ? "Написать" : "Позвонить"}</a>}
         <span className="cms-dialog-actions__spacer" />
         {(nextSteps[request.status] ?? []).map((step, index) => {
           const Icon = step.icon;

@@ -5,7 +5,6 @@
 
 stages:
   - check
-  - gate
   - image
   - release
 
@@ -29,6 +28,7 @@ check:
     - if: '$CI_PIPELINE_SOURCE == "web"'
   script:
     - npm ci --cache .npm --prefer-offline
+    - npm audit --audit-level=high
     - npm run lint
     - npx tsc --noEmit
     # `npm test` уже вызывает `next build` — это заодно доказывает сборку.
@@ -38,37 +38,16 @@ check:
 # Один релиз за раз, не отменять начатый.
 # GitLab-эквивалент: resource_group.
 
-gate:
-  stage: gate
-  image: alpine:3
-  tags: [docker]
-  resource_group: production
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_PIPELINE_SOURCE == "web"'
-  script:
-    - |
-      if [ -z "$DEPLOY_HOST" ]; then
-        echo "No DEPLOY_HOST — образ соберётся и будет запушен, релиз пропустим."
-        echo "CONFIGURED=no" >> gate.env
-      else
-        echo "CONFIGURED=yes" >> gate.env
-      fi
-  artifacts:
-    reports:
-      dotenv: gate.env
-
-image:
+build_images:
   stage: image
   image: docker:27
   services:
     - docker:27-dind
   tags: [docker]
   resource_group: production
-  needs: [check, gate]
+  needs: [check]
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_REF_PROTECTED == "true"'
   variables:
     DOCKER_BUILDKIT: "1"
     DOCKER_TLS_CERTDIR: "/certs"
@@ -80,6 +59,8 @@ image:
       docker build \
         --target runtime \
         --build-arg NEXT_PUBLIC_SITE_URL="$SITE_URL" \
+        --build-arg NEXT_PUBLIC_AE_SITE_URL="${AE_SITE_URL:-}" \
+        --build-arg NEXT_PUBLIC_CZ_SITE_URL="${CZ_SITE_URL:-}" \
         --cache-from "$CI_REGISTRY_IMAGE:cache" \
         -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" \
         -t "$CI_REGISTRY_IMAGE:latest" .
@@ -90,6 +71,8 @@ image:
       docker build \
         --target migrate \
         --build-arg NEXT_PUBLIC_SITE_URL="$SITE_URL" \
+        --build-arg NEXT_PUBLIC_AE_SITE_URL="${AE_SITE_URL:-}" \
+        --build-arg NEXT_PUBLIC_CZ_SITE_URL="${CZ_SITE_URL:-}" \
         --cache-from "$CI_REGISTRY_IMAGE/migrate:cache" \
         -t "$CI_REGISTRY_IMAGE/migrate:$CI_COMMIT_SHA" \
         -t "$CI_REGISTRY_IMAGE/migrate:latest" .
@@ -103,10 +86,10 @@ release:
   environment:
     name: production
   resource_group: production
-  needs: [image, gate]
+  needs: [build_images]
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $CONFIGURED == "yes"'
-    - if: '$CI_PIPELINE_SOURCE == "web" && $CONFIGURED == "yes"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_REF_PROTECTED == "true" && $DEPLOY_HOST'
+      when: manual
   before_script:
     - apk add --no-cache openssh-client curl
     - install -m 700 -d ~/.ssh
@@ -114,9 +97,12 @@ release:
     - chmod 600 ~/.ssh/id_ed25519
     - printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
   script:
+    - |
+      echo "$DEPLOY_PATH" | grep -Eq '^/[a-zA-Z0-9_./-]+$'
+      echo "$CI_REGISTRY_IMAGE" | grep -Eq '^[a-zA-Z0-9_./:-]+$'
     # Копируем deploy-файлы
     - ssh -i ~/.ssh/id_ed25519 "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH/scripts'"
-    - scp -i ~/.ssh/id_ed25519 docker-compose.prod.yml Caddyfile "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
+    - scp -i ~/.ssh/id_ed25519 docker-compose.prod.yml "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
     - scp -i ~/.ssh/id_ed25519 scripts/deploy.sh "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/scripts/"
     # Релиз на сервере
     - |
@@ -128,6 +114,5 @@ release:
       cd "$DEPLOY_PATH"
       bash scripts/deploy.sh
       REMOTE
-    # Проверка публичного сайта
-    - curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "$SITE_URL/api/health" | tee /dev/stderr | grep -q '"ok":true'
-    - curl -fsS -o /dev/null -w 'homepage %{http_code}\n' "$SITE_URL/"
+    # deploy.sh checks /api/health on loopback. nginx hides that route.
+    - curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -o /dev/null "$SITE_URL/"

@@ -74,7 +74,7 @@ test("no page of the Kazakhstan site carries its own copy of the contacts", asyn
   const layout = await read("src/app/(classic)/layout.tsx");
   assert.match(layout, /const contacts = await readSiteContacts\(\)/);
   assert.match(layout, /<SiteContactsProvider contacts=\{contacts\}>/);
-  assert.match(layout, /export const revalidate = 300;/);
+  assert.match(layout, /export const dynamic = "force-dynamic";/);
   const siteLayout = await read("src/app/(site)/layout.tsx");
   assert.match(siteLayout, /readSiteContacts\(\)/);
   assert.match(siteLayout, /<SiteContactsProvider contacts=\{contacts\}>/);

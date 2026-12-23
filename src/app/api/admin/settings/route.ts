@@ -1,3 +1,4 @@
+import { readEditorJson } from "../../../../site/lib/request-security";
 import { revalidatePath } from "next/cache";
 import { getCmsAccess } from "../../../../site/cms-access";
 import { cmsDb } from "../../../../site/cms-store";
@@ -57,8 +58,8 @@ export async function GET() {
 export async function PUT(request: Request) {
   const access = await getCmsAccess();
   if (!access.allowed) return Response.json({ error: "Нет доступа к CMS" }, { status: 403 });
-  let input: Record<string, unknown>;
-  try { input = await request.json(); } catch { return Response.json({ error: "Некорректные данные" }, { status: 400 }); }
+  const input = await readEditorJson(request);
+  if (input instanceof Response) return input;
   const updates = editableKeys.flatMap((key) => typeof input[key] === "string" ? [[key, String(input[key]).trim().slice(0, 500)] as const] : []);
   if (!updates.length) return Response.json({ error: "Нет настроек для сохранения" }, { status: 400 });
   const db = await cmsDb();

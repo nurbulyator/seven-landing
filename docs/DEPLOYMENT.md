@@ -1,14 +1,16 @@
 # Ветки, релизы и публикация
 
+> Здесь описан демостенд. Для публичного домена сначала выполните [настройку безопасности](SECURITY.md). На боевом сервере нужны отдельные права БД и хранилища.
+
 Сайт — Next.js-приложение под Node 22 в контейнерах: приложение, PostgreSQL 17
-и MinIO в одном `docker compose`. TLS и домен держит системный nginx сервера.
+и Silo в одном `docker compose`. TLS и домен держит системный nginx сервера.
 
 | | |
 |---|---|
 | Сервер | `fsystest`, `10.10.3.7` (вход через джамп-хост `10.10.3.9:18122`) |
 | Адрес | `https://demo.sevenhills.kz:8443/site` — путь в демо-хабе, закрыт от индексации |
 | Каталог | `/opt/seven-hills-site`: `.env` и `compose.yaml` текущего релиза |
-| Приложение | `127.0.0.1:3230`, консоль MinIO — `127.0.0.1:3231` |
+| Приложение | `127.0.0.1:3230`, консоль Silo — `127.0.0.1:3231` |
 | nginx | `/etc/nginx/demo-systems/site.conf` из `deploy/nginx/demo-systems/` |
 | Выкладка | workflow **Release** на self-hosted раннере сервера, метка `seven-hills-site` |
 
@@ -92,7 +94,7 @@ APP_TAG=v1.3.2 bash scripts/deploy.sh
    компилируются в клиентский бандл, поэтому смена домена требует новой сборки.
 2. Кладёт `docker-compose.prod.yml` релиза в `/opt/seven-hills-site/compose.yaml` —
    поэтому там работает обычный `docker compose`.
-3. Применяет миграции (`docker compose run --rm migrate`).
+3. Применяет миграции, проверяет веб-роль, регистрацию 2FA и доступ к хранилищу.
 4. Помечает образ как `:current` и поднимает стек с `up --wait`.
 5. Проверяет `/api/health`, вызывает `/api/revalidate` и дважды открывает
    основные страницы — они пересобираются из CMS (при сборке базы нет).
@@ -111,7 +113,7 @@ GitHub.
 sudo install -d -m 700 -o "$USER" -g "$USER" /opt/seven-hills-site
 ```
 
-Хеш пароля редакторов и секрет сессии: `node scripts/hash-password.mjs '<пароль от 12 символов>'`.
+Настройте [персональный пароль и TOTP для каждого редактора](SECURITY.md).
 Случайные строки: `openssl rand -base64 32 | tr -d '/+='`.
 
 ```ini
@@ -127,15 +129,18 @@ NEXT_PUBLIC_CZ_SITE_URL=
 POSTGRES_DB=seven_hills
 POSTGRES_USER=seven_hills
 POSTGRES_PASSWORD=<случайный>
-DATABASE_URL=postgres://seven_hills:<тот же>@postgres:5432/seven_hills
+MIGRATION_DATABASE_URL=postgres://seven_hills:<пароль-владельца>@postgres:5432/seven_hills
+DATABASE_URL=postgres://seven_web:<пароль-веб-роли>@postgres:5432/seven_hills
 DATABASE_SSL=false
 DATABASE_POOL_MAX=10
 
 CMS_ADMIN_EMAILS=editor@7hills.kz,administrator@7hills.kz
-CMS_PASSWORD_HASH=<из hash-password.mjs>
-SESSION_SECRET=<из hash-password.mjs>
+CMS_TOTP_KEY=<openssl rand -hex 32>
+SESSION_SECRET=<отдельный openssl rand -hex 32>
 REVALIDATE_TOKEN=<случайный, от 32 символов>
 
+MINIO_ROOT_USER=<владелец-хранилища>
+MINIO_ROOT_PASSWORD=<пароль-владельца-хранилища>
 MEDIA_BUCKET=seven-hills-media
 MEDIA_ENDPOINT=http://minio:9000
 MEDIA_ACCESS_KEY_ID=<случайный>
@@ -147,25 +152,14 @@ MEDIA_FORCE_PATH_STYLE=true
 ```
 
 `DATABASE_URL` и `MEDIA_ENDPOINT` указывают на имена сервисов Compose, а не на
-`localhost`. Храните копию `.env` вне сервера: без `SESSION_SECRET` и
-`CMS_PASSWORD_HASH` восстановленная база не пустит в CMS.
+`localhost`. Храните зашифрованную копию .env вне сервера. Потеря CMS_TOTP_KEY потребует повторной регистрации редакторов.
 
 ### Первая выкладка
 
-Первая команда против новой базы — именно `deploy.sh`, не `docker compose up`:
-приложение умеет само создать таблицы при первом запросе, и если оно успеет
-раньше миграций, `drizzle-kit migrate` будет падать на каждой выкладке.
+До первого запуска или перехода с общего пароля выполните [подготовку БД, хранилища и редакторов](SECURITY.md). Скрипт проверяет права и настройки перед заменой приложения.
 
 ```bash
-git clone … && cd seven-landing && git checkout v1.0.0
 APP_TAG=v1.0.0 bash scripts/deploy.sh
-```
-
-Бакет для медиа (один раз):
-
-```bash
-cd /opt/seven-hills-site
-docker compose exec minio sh -c 'mc alias set local http://127.0.0.1:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" && mc mb --ignore-existing local/seven-hills-media'
 ```
 
 Материалы и контакты в пустую базу (повторный запуск ничего не перезапишет),
@@ -239,15 +233,15 @@ docker compose logs -f app
 ```bash
 cd /opt/seven-hills-site
 docker compose exec -T postgres pg_dump -U seven_hills seven_hills | gzip > ~/backups/seven-hills-$(date +%F).sql.gz
-docker compose exec minio mc mirror local/seven-hills-media /data/backup
+mc mirror local/seven-hills-media ~/backups/seven-hills-media
 ```
 
 ## 6. Что важно знать
 
 - **Docker Hub с сервера недоступен.** Сборка и стек работают на образах, уже
   загруженных на сервер: `node:22-alpine`, `postgres:17-alpine`,
-  `minio/minio:RELEASE.2025-09-07T16-13-09Z`. Новый базовый образ (смена версии
-  Node, PostgreSQL или MinIO) нужно сначала завезти: `docker save` на машине с
+  `pgsty/silo:RELEASE.2026-12-16T00-00-00Z` с digest из Compose. Новый базовый образ (смена версии
+  Node, PostgreSQL или Silo) нужно сначала завезти: `docker save` на машине с
   доступом → `docker load` на сервере. По той же причине в `Dockerfile` нет
   строки `# syntax=…`: она скачивала бы frontend сборки с Docker Hub.
 - **HTTPS обязателен.** Cookie сессии CMS помечена `Secure`: по HTTP вход не работает.
@@ -280,7 +274,7 @@ docker compose exec minio mc mirror local/seven-hills-media /data/backup
   достаточно `cd /opt/seven-hills-site && docker compose up -d app`.
 - **Ограничение попыток входа в приложении — best-effort** в памяти процесса;
   настоящий лимит ставится на nginx.
-- **Консоль MinIO** — только через туннель: `ssh -L 3231:127.0.0.1:3231 …`.
+- **Консоль Silo** — только через туннель: `ssh -L 3231:127.0.0.1:3231 …`.
 - **Старые образы** не удаляются сами; раз в несколько релизов:
   `docker images seven-hills-site*` и `docker rmi` ненужных тегов.
 

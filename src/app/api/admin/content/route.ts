@@ -1,3 +1,4 @@
+import { readEditorJson } from "../../../../site/lib/request-security";
 import { revalidatePath } from "next/cache";
 import type { SqlDatabase, SqlStatement } from "../../../../db/client";
 import { getCmsAccess } from "../../../../site/cms-access";
@@ -83,8 +84,8 @@ export async function GET(request?: Request) {
 export async function POST(request: Request) {
   const access = await getCmsAccess();
   if (!access.allowed) return badAccess("Нет доступа к CMS");
-  let input: Record<string, unknown>;
-  try { input = await request.json(); } catch { return Response.json({ error: "Некорректные данные" }, { status: 400 }); }
+  const input = await readEditorJson(request);
+  if (input instanceof Response) return input;
   const collection = text(input.collection, 48);
   const title = text(input.title, 180);
   const summary = text(input.summary, 700);
@@ -114,8 +115,8 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const access = await getCmsAccess();
   if (!access.allowed) return badAccess("Нет доступа к CMS");
-  let input: Record<string, unknown>;
-  try { input = await request.json(); } catch { return Response.json({ error: "Некорректные данные" }, { status: 400 }); }
+  const input = await readEditorJson(request);
+  if (input instanceof Response) return input;
   const id = Number(input.id);
   if (!Number.isInteger(id) || id < 1) return Response.json({ error: "Некорректный материал" }, { status: 400 });
   const db = await cmsDb();
@@ -146,8 +147,8 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   const access = await getCmsAccess();
   if (!access.allowed) return badAccess("Нет доступа к CMS");
-  let input: Record<string, unknown>;
-  try { input = await request.json(); } catch { return Response.json({ error: "Некорректные данные" }, { status: 400 }); }
+  const input = await readEditorJson(request);
+  if (input instanceof Response) return input;
   const id = Number(input.id);
   if (!Number.isInteger(id) || id < 1) return Response.json({ error: "Некорректный материал" }, { status: 400 });
   const db = await cmsDb();

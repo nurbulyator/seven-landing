@@ -1,3 +1,4 @@
+import { isImageType } from "../../../../site/lib/media-types";
 import { cmsDb } from "../../../../site/cms-store";
 import { getMediaObject } from "../../../../site/lib/storage";
 
@@ -29,7 +30,7 @@ function unavailable() {
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const { id: value } = await context.params;
   const id = Number(value);
-  if (!Number.isInteger(id) || id < 1) return missing();
+  if (!Number.isSafeInteger(id) || id < 1 || String(id) !== value) return missing();
 
   // Both of these threw straight out of the handler before. Next answered 500,
   // and because this route backs an <img> the only visible symptom was a
@@ -42,7 +43,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     console.error(`media ${id}: database unavailable`, error);
     return unavailable();
   }
-  if (!asset) return missing();
+  if (!asset || (!isImageType(asset.contentType) && asset.contentType !== "image/svg+xml")) return missing();
 
   let object;
   try {
@@ -57,15 +58,12 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 
   const headers = new Headers({
     "cache-control": "public, max-age=3600, stale-while-revalidate=86400",
-    "content-type": object.contentType ?? asset.contentType,
+    "content-type": asset.contentType,
+    "x-content-type-options": "nosniff",
     "content-disposition": `inline; filename*=UTF-8''${encodeURIComponent(asset.filename)}`,
   });
   if (object.contentLength) headers.set("content-length", String(object.contentLength));
-  // SVG is no longer accepted, but one uploaded before may still be stored. Opened
-  // on its own it is a document of this domain, so its scripts are sandboxed off.
-  if ((object.contentType ?? asset.contentType).startsWith("image/svg")) {
-    headers.set("content-security-policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox");
-    headers.set("x-content-type-options", "nosniff");
-  }
+  // Also sandbox legacy SVGs and prevent storage metadata from turning a file into HTML.
+  headers.set("content-security-policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox");
   return new Response(object.body, { headers });
 }

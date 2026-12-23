@@ -1,3 +1,4 @@
+import { mediaType, readJsonObject } from "../../../site/lib/request-security";
 import { after } from "next/server";
 import { cmsDb } from "../../../site/cms-store";
 import { notifyNewRequest, type DeliveryFailure } from "../../../site/lib/request-notifications";
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
   // JSON only. A plain-text or form body is what another site can send from a
   // visitor's browser without asking first; requiring JSON makes the browser
   // check with this server, which other origins then fail. Every form here sends JSON.
-  if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
+  if (mediaType(request) !== "application/json") {
     return Response.json({ error: "Некорректный запрос" }, { status: 415 });
   }
   const key = clientKey(request);
@@ -46,18 +47,13 @@ export async function POST(request: Request) {
   }
   recordHit(SCOPE, key, WINDOW_MS);
 
-  let input: Record<string, unknown>;
-  try {
-    const body: unknown = await request.json();
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return Response.json({ error: "Некорректный запрос" }, { status: 400 });
-    }
-    input = body as Record<string, unknown>;
-  } catch { return Response.json({ error: "Некорректный запрос" }, { status: 400 }); }
+  const input = await readJsonObject(request, 32 * 1024);
+  if (input instanceof Response) return input;
   const name = clean(input.name, 160);
   const contact = clean(input.contact, 240);
   const message = clean(input.message, 4000);
   const source = clean(input.source, 80) || "site";
+  if (!/^[a-z0-9_-]+$/i.test(source) || /[\r\n]/.test(name + contact)) return Response.json({ error: "Некорректные данные" }, { status: 400 });
   if (!name || !contact || !message) return Response.json({ error: "Заполните все поля формы" }, { status: 400 });
   try {
     const db = await cmsDb();

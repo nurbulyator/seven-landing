@@ -1,3 +1,4 @@
+import { readEditorJson } from "../../../../../site/lib/request-security";
 import { revalidatePath } from "next/cache";
 import { getCmsAccess } from "../../../../../site/cms-access";
 import { CatalogueConflict, isMediaUrl, isValidSlug, MAX_BULLETS, readCatalogueForUpdate, slugify, writeCatalogue, type Catalogue } from "../../../../../site/sections/catalogue";
@@ -83,8 +84,8 @@ export async function POST(request: Request) {
   const access = await getCmsAccess();
   if (!access.allowed) return fail("Нет доступа к CMS", 403);
 
-  let input: Record<string, unknown>;
-  try { input = await request.json(); } catch { return fail("Некорректные данные"); }
+  const input = await readEditorJson(request);
+  if (input instanceof Response) return input;
 
   const section = typeof input.section === "string" ? input.section : "";
   if (!isSectionId(section)) return fail("Неизвестный раздел");

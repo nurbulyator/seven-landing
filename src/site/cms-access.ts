@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
-import { allowedEditors, readSessionToken, SESSION_COOKIE } from "./lib/auth";
+import { cmsDb } from "./cms-store";
+import { allowedEditors, sessionHash, readSessionToken, SESSION_COOKIE } from "./lib/auth";
 
 export type CmsAccess =
   | { allowed: true; email: string; displayName: string }
@@ -15,8 +16,18 @@ export async function getCmsAccess(): Promise<CmsAccess> {
   if (!allowedEditors().length) return { allowed: false, reason: "not_configured" };
 
   const store = await cookies();
-  const session = readSessionToken(store.get(SESSION_COOKIE)?.value);
-  if (!session) return { allowed: false, reason: "signed_out" };
+  const token = store.get(SESSION_COOKIE)?.value;
+  const session = readSessionToken(token);
+  if (!token || !session) return { allowed: false, reason: "signed_out" };
+
+  try {
+    const db = await cmsDb();
+    const live = await db.prepare("SELECT 1 FROM cms_editors WHERE email = ? AND session_hash = ?")
+      .bind(session.email, sessionHash(token)).first();
+    if (!live) return { allowed: false, reason: "signed_out" };
+  } catch {
+    return { allowed: false, reason: "forbidden" };
+  }
 
   return { allowed: true, email: session.email, displayName: session.email };
 }

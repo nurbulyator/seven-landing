@@ -45,7 +45,7 @@ export function SectionRequestForm({ strings, consent, submit, sending, source, 
   }
 
   return (
-    <form className="grid gap-4" onSubmit={send}>
+    <form method="post" className="ym-disable-keys grid gap-4" onSubmit={send}>
       <RequestFields strings={strings} maxLength={maxLength} />
       <p className="text-[0.85rem] leading-snug text-muted [&_a]:underline">{consent}</p>
       <button className={buttonClass} type="submit" disabled={submitting}>{submitting ? sending : <>{submit}<Dot /></>}</button>
