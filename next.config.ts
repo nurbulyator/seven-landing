@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 import { contentPolicy } from "./src/site/lib/csp.ts";
-import { legacyRedirects } from "./src/site/legacy-redirects.ts";
-import { basePath } from "./src/site/site-origin.ts";
+import { legacyRedirects, legacySectionRedirects } from "./src/site/legacy-redirects.ts";
+import { basePath, sectionOrigins, type CountrySection } from "./src/site/site-origin.ts";
 
 const nextConfig: NextConfig = {
   // Served under a path of a shared domain (demo.sevenhills.kz:8443/site) when
@@ -60,7 +60,14 @@ const nextConfig: NextConfig = {
   },
   // Old sevenhills.kz addresses (/products/csg/, /services/vds_vps/, /o_kompanii/…).
   async redirects() {
-    return legacyRedirects.map((rule) => ({ ...rule, permanent: true }));
+    // A section's own domain first: its old /products/<slug> is not the main site's page.
+    const sections = (Object.entries(sectionOrigins) as [CountrySection, string | null][]).flatMap(([section, origin]) =>
+      origin ? legacySectionRedirects[section].map((rule) => ({
+        ...rule,
+        has: [{ type: "host" as const, value: new URL(origin).hostname.replaceAll(".", "\\.") }],
+        permanent: true,
+      })) : []);
+    return [...sections, ...legacyRedirects.map((rule) => ({ ...rule, permanent: true }))];
   },
   devIndicators: { position: "bottom-right" },
   images: {
