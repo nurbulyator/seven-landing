@@ -20,7 +20,7 @@ export default async function AdminPage() {
   const access = await getCmsAccess();
   if (!access.allowed) {
     if (access.reason === "signed_out") return <CmsNotice><h1>Сначала<br /><em>войдите.</em></h1><p>Доступ к управлению сайтом предоставляется только редакторам Seven Hills.</p><Link className="btn btn--lime" href="/signin">Войти в CMS <span><ArrowUpRight size={16} strokeWidth={2} /></span></Link></CmsNotice>;
-    if (access.reason === "not_configured") return <CmsNotice><h1>Доступ<br /><em>не настроен.</em></h1><p>Укажите разрешённые адреса сотрудников в защищённой переменной CMS_ADMIN_EMAILS. До этого управление контентом закрыто.</p></CmsNotice>;
+    if (access.reason === "not_configured") return <CmsNotice><h1>Доступ<br /><em>не настроен.</em></h1><p>Обратитесь к администратору сайта.</p></CmsNotice>;
     return <CmsNotice><h1>Доступ<br /><em>не разрешён.</em></h1><p>Ваш адрес не входит в список редакторов. Обратитесь к администратору Seven Hills.</p></CmsNotice>;
   }
   // The first screen is rendered with real figures, not with placeholders that jump.

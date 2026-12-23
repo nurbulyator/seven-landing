@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { contentPolicy } from "./src/site/lib/csp.ts";
 import { legacyRedirects } from "./src/site/legacy-redirects.ts";
 import { basePath } from "./src/site/site-origin.ts";
 
@@ -28,7 +29,28 @@ const nextConfig: NextConfig = {
   // content-hashed: a changed file gets a new name, so a month of caching is safe.
   async headers() {
     const month = [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }];
+    const privateHeaders = [
+      { key: "Cache-Control", value: "private, no-store" },
+      { key: "X-Robots-Tag", value: "noindex, nofollow" },
+    ];
     return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), usb=()" },
+        ],
+      },
+      // The media handler sends its own sandbox. A matching config header
+      // would override it in the standalone server.
+      ...(process.env.NODE_ENV === "production" ? [{
+        source: "/((?!api/media/).*)",
+        headers: [{ key: "Content-Security-Policy", value: contentPolicy() }],
+      }] : []),
+      ...["/signin", "/admin/:path*", "/ae/admin/:path*", "/cz/admin/:path*", "/api/admin/:path*", "/api/auth", "/api/revalidate", "/api/health"]
+        .map((source) => ({ source, headers: privateHeaders })),
       { source: "/fonts/:file", headers: month },
       { source: "/v2/:path*", headers: month },
       { source: "/v5/:path*", headers: month },
@@ -43,6 +65,13 @@ const nextConfig: NextConfig = {
   devIndicators: { position: "bottom-right" },
   images: {
     // Media served by the CMS goes through /api/media/:id on this origin.
+    localPatterns: [
+      "/images/**", "/catalog/**", "/ae/platforms/**", "/v7/directions/*", "/api/media/*",
+      "/seven-hills-logo.png", "/seven-hills-logo-light.png", "/v8/media/*",
+    ].map((path) => ({ pathname: basePath + path, search: "" })),
+    maximumRedirects: 0,
+    maximumResponseBody: 12 * 1024 * 1024,
+    maximumDiskCacheSize: 512 * 1024 * 1024,
     formats: ["image/avif", "image/webp"],
     deviceSizes: [640, 828, 1080, 1280, 1600, 1920, 2560],
   },

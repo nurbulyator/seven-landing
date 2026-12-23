@@ -19,3 +19,11 @@ blender
 scripts/build-globe.mjs
 scripts/encode-v2-media.sh
 PRODUCT.md
+
+.claude
+.npm
+*.pem
+*.key
+*.dump
+data
+outputs

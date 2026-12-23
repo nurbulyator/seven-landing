@@ -1,3 +1,4 @@
+import { readEditorJson } from "../../../../site/lib/request-security";
 import { getCmsAccess } from "../../../../site/cms-access";
 import { cmsDb } from "../../../../site/cms-store";
 
@@ -56,8 +57,8 @@ export async function GET(request?: Request) {
 export async function PATCH(request: Request) {
   const access = await getCmsAccess();
   if (!access.allowed) return Response.json({ error: "Нет доступа к CMS" }, { status: 403 });
-  let input: Record<string, unknown>;
-  try { input = await request.json(); } catch { return Response.json({ error: "Некорректные данные" }, { status: 400 }); }
+  const input = await readEditorJson(request);
+  if (input instanceof Response) return input;
   const id = Number(input.id);
   const status = typeof input.status === "string" ? input.status : "";
   if (!Number.isInteger(id) || id < 1 || !["new", "in_progress", "done", "archived"].includes(status)) return Response.json({ error: "Некорректный статус" }, { status: 400 });

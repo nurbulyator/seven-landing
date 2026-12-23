@@ -138,6 +138,8 @@ export const initials = (email: string) => (email.split("@")[0] ?? email).replac
 export function describeActivity(item: ActivityItem): string {
   const subject = item.subject ? ` «${item.subject.replace(/^«|»$/g, "")}»` : "";
   switch (item.action) {
+    case "auth.login": return "Вход по паролю и одноразовому коду";
+    case "auth.logout": return "Выход из CMS";
     case "content.create": return `Создан материал${subject}`;
     case "content.update": return `Обновлён материал${subject}`;
     case "content.delete": return `Удалён материал${subject}`;

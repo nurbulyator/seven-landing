@@ -66,11 +66,13 @@ test("the settings never show integration secrets", async () => {
 });
 
 test("loads the public Yandex counter from runtime configuration", async () => {
-  const [layout, tracker, configRoute] = await Promise.all([
-    readFile(new URL("../src/app/(classic)/layout.tsx", import.meta.url), "utf8"),
+  const [layout, tracker, configRoute, cms] = await Promise.all([
+    readFile(new URL("../src/app/(site)/layout.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/site/components/yandex-metrika.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/analytics-config/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/(classic)/layout.tsx", import.meta.url), "utf8"),
   ]);
+  assert.doesNotMatch(cms, /YandexMetrika/);
   assert.match(layout, /YandexMetrika/);
   assert.match(tracker, /mc\.yandex\.ru\/metrika\/tag\.js/);
   assert.match(tracker, /trackLinks/);

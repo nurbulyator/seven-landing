@@ -10,8 +10,8 @@ import {
 } from "../src/site/lib/auth.ts";
 
 const SECRET = "test-session-secret-at-least-32-characters-long";
-/** The signing key as app/lib/auth.ts derives it: the secret, then the password hash. */
-const signingKey = () => Buffer.concat([Buffer.from(SECRET, "utf8"), Buffer.from(`\0${process.env.CMS_PASSWORD_HASH?.trim() ?? ""}`, "utf8")]);
+const signingKey = () => createHmac("sha256", SECRET).update("seven-hills/cms-session/v2").digest();
+const sid = "x".repeat(43);
 
 function withEnv(values, run) {
   const previous = { ...process.env };
@@ -78,11 +78,17 @@ test("a session signed with another secret is refused", () => {
   });
 });
 
-test("rotating the editors' password signs everyone out", () => {
-  const env = { SESSION_SECRET: SECRET, CMS_ADMIN_EMAILS: "editor@7hills.kz" };
-  const token = withEnv({ ...env, CMS_PASSWORD_HASH: "scrypt:old" }, () => createSessionToken("editor@7hills.kz").value);
-  withEnv({ ...env, CMS_PASSWORD_HASH: "scrypt:old" }, () => assert.equal(readSessionToken(token)?.email, "editor@7hills.kz"));
-  withEnv({ ...env, CMS_PASSWORD_HASH: "scrypt:new" }, () => assert.equal(readSessionToken(token), null));
+test("each session is unique and old password-only cookies cannot grant access", () => {
+  withEnv({ SESSION_SECRET: SECRET, CMS_ADMIN_EMAILS: "editor@7hills.kz" }, () => {
+    const first = createSessionToken("editor@7hills.kz");
+    const second = createSessionToken("editor@7hills.kz");
+    assert.notEqual(first.value, second.value);
+    const body = Buffer.from(JSON.stringify({ email: "editor@7hills.kz", exp: 9999999999 })).toString("base64url");
+    const legacy = createHmac("sha256", SECRET + "\0old").update(body).digest("base64url");
+    assert.equal(readSessionToken(`${body}.${legacy}`), null);
+    const missingId = createHmac("sha256", signingKey()).update(body).digest("base64url");
+    assert.equal(readSessionToken(`${body}.${missingId}`), null);
+  });
 });
 
 test("removing an editor from the allowlist revokes their live session", () => {
@@ -98,12 +104,12 @@ test("removing an editor from the allowlist revokes their live session", () => {
 
 test("an expired session is refused even when correctly signed", () => {
   withEnv({ SESSION_SECRET: SECRET, CMS_ADMIN_EMAILS: "editor@7hills.kz" }, () => {
-    const body = Buffer.from(JSON.stringify({ email: "editor@7hills.kz", exp: 1 }), "utf8").toString("base64url");
+    const body = Buffer.from(JSON.stringify({ email: "editor@7hills.kz", exp: 1, sid }), "utf8").toString("base64url");
     const signature = createHmac("sha256", signingKey()).update(body).digest("base64url");
     // Signature is genuine, so only the expiry can reject this token.
     assert.equal(readSessionToken(`${body}.${signature}`), null);
 
-    const future = Buffer.from(JSON.stringify({ email: "editor@7hills.kz", exp: Math.floor(Date.now() / 1000) + 60 }), "utf8").toString("base64url");
+    const future = Buffer.from(JSON.stringify({ email: "editor@7hills.kz", sid, exp: Math.floor(Date.now() / 1000) + 60 }), "utf8").toString("base64url");
     const futureSignature = createHmac("sha256", signingKey()).update(future).digest("base64url");
     assert.equal(readSessionToken(`${future}.${futureSignature}`)?.email, "editor@7hills.kz");
   });

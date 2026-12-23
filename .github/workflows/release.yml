@@ -38,7 +38,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ env.TAG }}
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Check the tag
@@ -47,7 +48,7 @@ jobs:
             echo "::error::Тег «$TAG» не похож на версию vX.Y.Z"
             exit 1
           fi
-          if ! git merge-base --is-ancestor "$TAG" origin/main; then
+          if [[ "$(git rev-parse HEAD)" != "$(git rev-parse "refs/tags/$TAG^{commit}")" ]] || ! git merge-base --is-ancestor HEAD origin/main; then
             echo "::error::Коммит тега «$TAG» не входит в main. Удалите релиз и тег и создайте релиз заново с Target: main"
             exit 1
           fi

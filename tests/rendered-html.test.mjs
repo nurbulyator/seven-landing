@@ -11,7 +11,7 @@ let server;
 
 /** Boots the real Next server once so both static and dynamic routes are exercised. */
 before(async () => {
-  server = spawn("node", ["node_modules/next/dist/bin/next", "start", "--port", String(PORT)], {
+  server = spawn("node", ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", String(PORT)], {
     cwd: new URL("../", import.meta.url),
     env: { ...process.env, NODE_ENV: "production" },
     stdio: "ignore",
@@ -275,4 +275,65 @@ test("the computers page carries the product lines, photos and the datasheet", a
   assert.match(html, /_next\/image\?url=%2Fcatalog%2Fsh70-laptop\.webp/);
   const specs = await (await render("/products/sh300-qct")).text();
   assert.match(specs, /Intel Core i5-14500 vPro/);
+});
+
+test("production responses protect the CMS and issue fresh script nonces", async () => {
+  const homepage = await render();
+  assert.equal(homepage.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(homepage.headers.get("x-frame-options"), "SAMEORIGIN");
+  assert.match(homepage.headers.get("content-security-policy"), /object-src 'none'/);
+  const seen = new Set();
+  for (const path of ["/signin", "/signin", "/admin", "/ae/admin", "/cz/admin"]) {
+    const response = await render(path);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("cache-control"), /no-store/);
+    assert.match(response.headers.get("x-robots-tag"), /noindex/);
+    const policy = response.headers.get("content-security-policy");
+    const nonce = policy.match(/'nonce-([^']+)'/)?.[1];
+    assert.ok(nonce && !seen.has(nonce), path);
+    seen.add(nonce);
+    assert.doesNotMatch(policy, /script-src [^;]*unsafe-inline|yandex/);
+    const html = await response.text();
+    const scripts = [...html.matchAll(/<script([^>]*)>/g)];
+    assert.ok(scripts.length);
+    for (const [, attrs] of scripts) {
+      if (!attrs.includes(" src=")) assert.ok(attrs.includes(`nonce="${nonce}"`), "missing nonce on " + path + " " + attrs);
+    }
+    if (path === "/signin") {
+      assert.match(html, /<form[^>]+method="post"/i);
+      assert.match(html, /<input[^>]+autocomplete="one-time-code"[^>]+required/i);
+    }
+  }
+});
+
+test("crawler rules expose no CMS paths and public media remains discoverable", async () => {
+  for (const path of ["/robots.txt", "/ae/robots.txt", "/cz/robots.txt"]) {
+    const response = await render(path);
+    assert.equal(response.status, 200);
+    const rules = await response.text();
+    assert.doesNotMatch(rules, /admin|signin|auth|health|revalidate/i);
+    assert.match(rules, /Allow: \/api\/media\//i);
+    assert.match(rules, /Disallow: \/api\//i);
+  }
+});
+
+test("anonymous clients cannot read or change CMS data", async () => {
+  for (const [path, methods] of Object.entries({
+    analytics: ["GET"], overview: ["GET"], requests: ["GET", "PATCH"], settings: ["GET", "PUT"],
+    content: ["GET", "POST", "PATCH", "DELETE"], media: ["GET", "POST", "PATCH", "DELETE"],
+    sections: ["GET", "PUT"], "sections/catalogue": ["POST"],
+  })) {
+    for (const method of methods) {
+      const response = await fetch(BASE + "/api/admin/" + path, { method });
+      assert.equal(response.status, 403, method + " " + path);
+      assert.match(response.headers.get("cache-control"), /no-store/);
+    }
+  }
+  for (const method of ["POST", "DELETE"]) {
+    const response = await fetch(BASE + "/api/auth", { method, headers: { origin: "https://other.example" } });
+    assert.equal(response.status, 403);
+    assert.equal(response.headers.get("set-cookie"), null);
+  }
+  assert.ok([401, 404].includes((await fetch(BASE + "/api/revalidate", { method: "POST" })).status));
+  assert.deepEqual(Object.keys(await (await fetch(BASE + "/api/health")).json()), ["ok"]);
 });

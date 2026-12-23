@@ -42,7 +42,7 @@ export async function czSitemap(): Promise<MetadataRoute.Sitemap> {
  * the main domain; media under /api/media stays open for image search.
  */
 export function sectionRobots(section: CountrySection): Response {
-  const lines = ["User-Agent: *", "Allow: /", "Disallow: /api/admin", "Disallow: /api/auth", "Disallow: /api/health"];
+  const lines = ["User-Agent: *", "Allow: /", "Allow: /api/media/", "Disallow: /api/"];
   // Under the main domain this file is not the one crawlers read; point at the
   // main sitemap rather than at a section sitemap nobody lists.
   const sitemap = sectionOrigins[section] ? `${sectionOrigin(section)}/sitemap.xml` : null;

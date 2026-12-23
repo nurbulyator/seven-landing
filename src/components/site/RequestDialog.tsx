@@ -73,7 +73,7 @@ export function RequestForm({ source, onDone }: { source: string; onDone?: () =>
   }
 
   return (
-    <form onSubmit={onSubmit} className="mt-8 grid gap-5">
+    <form method="post" onSubmit={onSubmit} className="ym-disable-keys mt-8 grid gap-5">
       <label className="grid gap-1.5 text-[0.85rem] text-muted">
         {form.nameLabel}
         <input name="name" required maxLength={160} autoComplete="name" placeholder={form.namePlaceholder} className={inputClass} />

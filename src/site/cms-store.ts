@@ -31,6 +31,8 @@ let initialization: Promise<void> | undefined;
 
 export async function cmsDb(): Promise<SqlDatabase> {
   const db = sqlDatabase();
+  // Deployed databases are migrated before startup. The web role cannot run DDL.
+  if (process.env.DATABASE_MIGRATED === "true") return db;
   initialization ??= (async () => {
     for (const statement of schemaStatements) {
       await db.prepare(statement).run();

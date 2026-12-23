@@ -17,7 +17,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # NEXT_PUBLIC_* values are inlined into the client bundle by the compiler, so
 # the public origin has to be known now and not when the container starts.
-ARG NEXT_PUBLIC_SITE_URL=https://sevenhills.kz
+ARG NEXT_PUBLIC_SITE_URL=https://7hills.kz
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 # The UAE and Czech sites' own domains; empty keeps them under /ae and /cz.
 ARG NEXT_PUBLIC_AE_SITE_URL=
@@ -41,6 +41,9 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY package.json drizzle.config.ts ./
 COPY src/db ./src/db
 COPY drizzle ./drizzle
+COPY scripts/cms-editor.mjs scripts/check-storage.mjs ./scripts/
+COPY src/site/site-origin.ts ./src/site/
+COPY src/site/lib/auth.ts src/site/lib/mfa.ts src/site/lib/storage.ts ./src/site/lib/
 CMD ["npx", "drizzle-kit", "migrate"]
 
 # ---------------------------------------------------------------------------
@@ -50,12 +53,20 @@ FROM node:22-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 RUN addgroup -g 1001 -S nodejs && adduser -u 1001 -S nextjs -G nodejs
-COPY --from=build --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=build --chown=nextjs:nodejs /app/.next/static ./.next/static
-COPY --from=build --chown=nextjs:nodejs /app/public ./public
+# Public build parameters used to detect a stale image before deploying.
+ARG NEXT_PUBLIC_SITE_URL=https://7hills.kz
+ARG NEXT_PUBLIC_AE_SITE_URL=
+ARG NEXT_PUBLIC_CZ_SITE_URL=
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL NEXT_PUBLIC_AE_SITE_URL=$NEXT_PUBLIC_AE_SITE_URL NEXT_PUBLIC_CZ_SITE_URL=$NEXT_PUBLIC_CZ_SITE_URL
+COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/.next/static ./.next/static
+COPY --from=build /app/public ./public
 # Mount point of the image-cache volume: a new named volume takes this owner,
 # so the app can write optimised images into it.
-RUN mkdir -p .next/cache/images && chown -R nextjs:nodejs .next/cache
+# Next 16 writes ISR responses to server/route-cache. The application,
+# including the prerendered build output, remains root-owned.
+RUN mkdir -p .next/cache/images .next/server/route-cache \
+    && chown -R nextjs:nodejs .next/cache .next/server/route-cache
 USER nextjs
 EXPOSE 3000
 # Exec form, no shell wrapper: SIGTERM reaches Node directly, so `docker stop`

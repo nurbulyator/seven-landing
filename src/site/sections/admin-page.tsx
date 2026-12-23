@@ -22,7 +22,7 @@ export async function SectionAdminPage({ section }: { section: SectionId }) {
       return <Notice><h1>Сначала<br /><em>войдите.</em></h1><p>Управление сайтом {entry.admin.domain} доступно только редакторам Seven Hills.</p><Link className="btn btn--lime" href="/signin">Войти <span><ArrowUpRight size={16} strokeWidth={2} /></span></Link></Notice>;
     }
     if (access.reason === "not_configured") {
-      return <Notice><h1>Доступ<br /><em>не настроен.</em></h1><p>Укажите разрешённые адреса сотрудников в защищённой переменной CMS_ADMIN_EMAILS. До этого управление контентом закрыто.</p></Notice>;
+      return <Notice><h1>Доступ<br /><em>не настроен.</em></h1><p>Обратитесь к администратору сайта.</p></Notice>;
     }
     return <Notice><h1>Доступ<br /><em>не разрешён.</em></h1><p>Ваш адрес не входит в список редакторов. Обратитесь к администратору Seven Hills.</p></Notice>;
   }

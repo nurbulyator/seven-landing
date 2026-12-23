@@ -1,7 +1,7 @@
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 
 /**
- * Media lives in S3-compatible object storage: MinIO on a self-hosted box,
+ * Media lives in S3-compatible object storage: Silo on a self-hosted box,
  * or R2/S3 if the deployment moves. Only the four operations the CMS needs are
  * exposed so route handlers never touch the SDK directly.
  */

@@ -1,3 +1,4 @@
+import { contentPolicy } from "./site/lib/csp";
 import { NextResponse, type NextRequest } from "next/server";
 import { routeByDomain } from "./site/lib/domain-routing";
 import { sectionOrigins, siteOrigin } from "./site/site-origin";
@@ -17,6 +18,16 @@ export function proxy(request: NextRequest) {
     return NextResponse.rewrite(target);
   }
   if (route.kind === "redirect") return NextResponse.redirect(route.url, route.permanent ? 308 : 307);
+  if (process.env.NODE_ENV === "production" && /^\/(?:signin|(?:(?:ae|cz)\/)?admin)\/?$/.test(pathname)) {
+    const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+    const policy = contentPolicy(nonce);
+    const headers = new Headers(request.headers);
+    headers.set("x-nonce", nonce);
+    headers.set("content-security-policy", policy);
+    const response = NextResponse.next({ request: { headers } });
+    response.headers.set("content-security-policy", policy);
+    return response;
+  }
   return NextResponse.next();
 }
 

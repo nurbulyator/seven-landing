@@ -1,10 +1,10 @@
+import { headers } from "next/headers";
 import type { Metadata, Viewport } from "next";
 import { preload } from "react-dom";
 import { AmbientMotion } from "../../site/components/cinematic";
 import { EnvironmentScript } from "../../site/components/environment-script";
 import { SiteContactsProvider } from "../../site/components/site-contacts";
 import { ThemeScript } from "../../site/components/theme";
-import { YandexMetrika } from "../../site/components/yandex-metrika";
 import { fontFaceCss, fontUrl } from "../../site/fonts";
 import { SITE_NAME } from "../../site/lib/page-metadata";
 import { indexingAllowed, siteOrigin } from "../../site/site-origin";
@@ -16,13 +16,7 @@ import "./styles/corporate-design.css";
 import "./styles/architecture-system.css";
 import "./styles/kinetic-design.css";
 
-/**
- * Pages are prerendered, and the build has no database: without this they
- * would keep the contacts and texts they were built with until an editor next
- * saved. Every five minutes a visited page is rebuilt in the background with
- * what the CMS holds now; a save in the CMS rebuilds at once.
- */
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 /** The browser chrome on phones follows the page's own background, in both themes. */
 export const viewport: Viewport = {
@@ -63,14 +57,15 @@ export function generateMetadata(): Metadata {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const contacts = await readSiteContacts();
   // The faces of the first screen — body text and the headline — load with
   // the page instead of after the stylesheet is parsed; light and bold swap in.
   for (const face of ["Regular", "SemiBold"] as const) preload(fontUrl(face), { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
   return (
     <html lang="ru" data-theme="dark" suppressHydrationWarning>
-      <head><style dangerouslySetInnerHTML={{ __html: fontFaceCss }} /><ThemeScript /><EnvironmentScript /></head>
-      <body><SiteContactsProvider contacts={contacts}>{children}</SiteContactsProvider><AmbientMotion /><YandexMetrika /></body>
+      <head><style dangerouslySetInnerHTML={{ __html: fontFaceCss }} /><ThemeScript nonce={nonce} /><EnvironmentScript nonce={nonce} /></head>
+      <body><SiteContactsProvider contacts={contacts}>{children}</SiteContactsProvider><AmbientMotion /></body>
     </html>
   );
 }

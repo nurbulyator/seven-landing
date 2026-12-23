@@ -36,11 +36,11 @@ test("both icon sizes ship, so the tab is not a blank page glyph", async () => {
 
 test("the health endpoint fails the release when the database is unreachable", async () => {
   const source = await read("src/app/api/health/route.ts");
-  assert.match(source, /status: checks\.database \? 200 : 503/);
+  assert.match(source, /status: ok \? 200 : 503/);
   assert.match(source, /cache-control": "no-store/);
   // Missing media storage breaks CMS uploads only; it must not roll back.
-  assert.match(source, /media: mediaStorageConfigured\(\)/);
-  assert.match(await read("src/app/robots.ts"), /\/api\/health/);
+  assert.doesNotMatch(source, /mediaStorageConfigured/);
+  assert.doesNotMatch(await read("src/app/robots.ts"), /admin|signin|auth|health/);
 });
 
 test("both write endpoints are throttled", async () => {
@@ -111,7 +111,7 @@ test("review fixes on the public and auth endpoints stay fixed", async () => {
   assert.ok(auth.indexOf("recordHit(SCOPE, key, WINDOW_MS)") < auth.indexOf("await verifyPassword("), "the attempt must be counted before verifying");
   // Only JSON: another site cannot post a plain-text request from a visitor's browser.
   const requests = await read("src/app/api/requests/route.ts");
-  assert.match(requests, /startsWith\("application\/json"\)\) \{\s*return Response\.json\([^)]*\{ status: 415 \}/);
+  assert.match(requests, /mediaType\(request\) !== "application\/json"\) \{\s*return Response\.json\([^)]*\{ status: 415 \}/);
   // An SVG stored before uploads stopped taking them is served sandboxed.
   const media = await read("src/app/api/media/[id]/route.ts");
   assert.match(media, /content-security-policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox"/);

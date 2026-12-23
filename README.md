@@ -5,20 +5,27 @@
 - Главная и внутренние страницы Казахстана — дизайн и анимации лендинга: глобус первого экрана, сквозная 3D-лента, промо-ролик, галерея направлений.
 - CMS, база, заявки, медиа, сайты ОАЭ и Чехии — из проекта seven-hills-kz-site (ветка `main`).
 
-Стек: Next.js 16 (App Router, Turbopack), React 19, TypeScript strict, Tailwind CSS 4, three.js, PostgreSQL 17 (Drizzle для миграций), S3-совместимое хранилище (MinIO) для картинок CMS. Node 22 (`.nvmrc`).
+Стек: Next.js 16 (App Router, Turbopack), React 19, TypeScript strict, Tailwind CSS 4, three.js, PostgreSQL 17 (Drizzle для миграций), S3-совместимое хранилище (PGSTY Silo) для картинок CMS. Node 22 (`.nvmrc`).
 
 ## Запуск
 
 ```bash
 nvm use                       # Node 22
 cp .env.example .env.local    # заполнить DATABASE_URL, CMS_*, SESSION_SECRET, MEDIA_*
-docker compose up -d          # PostgreSQL и MinIO для разработки
-npm install
+docker compose up -d          # PostgreSQL и Silo для разработки
+npm ci
 npm run db:migrate
+npm run cms:editor -- editor@7hills.kz  # регистрация пароля и 2FA
 npm run dev                   # http://localhost:3000
 ```
 
-Хэш пароля редактора для `CMS_PASSWORD_HASH`: `node scripts/hash-password.mjs '<пароль от 12 символов>'`. Стартовые материалы CMS: `src/db/seed/content.sql` (см. `docs/DEPLOYMENT.md`).
+Для нового локального окружения задайте в `.env.local` два независимых ключа `CMS_TOTP_KEY` и `SESSION_SECRET` (дважды выполните `openssl rand -hex 32`). Для настройки боевого домена см. [проверку безопасности](docs/SECURITY.md). Стартовые материалы CMS: `src/db/seed/content.sql` (см. `docs/DEPLOYMENT.md`).
+
+Локальные порты нового стека — 5545 для PostgreSQL, 9020 для S3 и 9021 для консоли Silo. Если вы используете существующие сервисы, сохраните адреса в `.env.local` и сначала проверьте, к какой базе подключены. Для чистого локального хранилища создайте бакет один раз.
+
+```bash
+docker compose exec minio sh -ec 'mcli alias set dev http://localhost:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" && mcli mb --ignore-existing dev/seven-hills-media'
+```
 
 Проверки:
 

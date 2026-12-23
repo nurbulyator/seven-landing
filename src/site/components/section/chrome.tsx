@@ -421,7 +421,7 @@ export function SectionContactPanel({ open, close, strings, actions, consent, so
             <Eyebrow>{strings.eyebrow}</Eyebrow>
             <h2 className="mt-3 pe-10 text-[2rem] leading-[1.05] font-semibold tracking-[-0.04em]">{strings.title}</h2>
             <p className="mt-3 text-fg/70">{strings.intro}</p>
-            <form onSubmit={submitRequest} className="mt-7 grid gap-4">
+            <form method="post" onSubmit={submitRequest} className="ym-disable-keys mt-7 grid gap-4">
               <RequestFields strings={strings} maxLength={maxLength} />
               <p className="text-[0.85rem] leading-snug text-muted [&_a]:underline">{consent}</p>
               <button className={buttonClass} type="submit" disabled={submitting}>{submitting ? actions.sending : <>{actions.submit}<Dot /></>}</button>
