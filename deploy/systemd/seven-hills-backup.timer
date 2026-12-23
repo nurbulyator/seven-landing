@@ -1,0 +1,10 @@
+[Unit]
+Description=Seven Hills: резервная копия каждую ночь
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+# Сервер был выключен ночью: копия снимается после запуска.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

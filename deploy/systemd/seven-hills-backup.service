@@ -1,0 +1,16 @@
+[Unit]
+Description=Seven Hills: резервная копия базы и медиа
+After=docker.service
+Requires=docker.service
+OnFailure=seven-hills-backup-alert.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env bash /opt/seven-hills-site/backup.sh run
+TimeoutStartSec=1h
+Nice=10
+IOSchedulingClass=idle
+UMask=0077
+PrivateTmp=yes
+ProtectHome=read-only
+NoNewPrivileges=yes

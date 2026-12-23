@@ -1,0 +1,10 @@
+[Unit]
+Description=Seven Hills: письмо о сбое резервной копии
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /opt/seven-hills-site/backup-alert.py
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
