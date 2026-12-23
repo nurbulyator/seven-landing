@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { configurationProblems, configuredChannels, deliver, emailMessage, notifyNewRequest, sourceLabel, telegramText } from "../src/site/lib/request-notifications.ts";
+import { configurationProblems, configuredChannels, deliver, emailMessage, emailRecipients, notifyNewRequest, sourceLabel, telegramText } from "../src/site/lib/request-notifications.ts";
 
 const request = { id: 42, name: "Айгерим <b>", contact: "client@example.kz", message: "Нужна интеграция 1С & CRM", source: "ae" };
 const noWait = async () => {};
@@ -101,4 +101,11 @@ test("a source the visitor sends cannot reach the object prototype", () => {
     assert.equal(sourceLabel(source), source);
     assert.match(telegramText({ ...request, source }), new RegExp(source));
   }
+});
+
+test("a country site's requests go to its own address, or to the main one", () => {
+  const env = { SMTP_HOST: "h", REQUEST_NOTIFY_EMAIL_FROM: "a@b.kz", REQUEST_NOTIFY_EMAIL_TO: "main@example.kz", REQUEST_NOTIFY_EMAIL_TO_CZ: "cz@example.cz" };
+  for (const source of ["cz", "cz-contact-page"]) assert.deepEqual(emailRecipients(source, env), ["cz@example.cz"], source);
+  for (const source of ["ae", "ae-request-page", "home", "request-page", "czech", "constructor"]) assert.deepEqual(emailRecipients(source, env), ["main@example.kz"], source);
+  assert.equal(configurationProblems({ ...env, REQUEST_NOTIFY_EMAIL_TO_CZ: "кому-то" }).length, 1);
 });

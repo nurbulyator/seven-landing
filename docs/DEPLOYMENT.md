@@ -270,7 +270,8 @@ mc mirror local/seven-hills-media ~/backups/seven-hills-media
   robots.txt при этом не закрывает страницы: иначе поисковик не увидит noindex.
 - **Уведомления о заявках** включаются переменными в `.env` (см. `.env.example`):
   Telegram — `TELEGRAM_BOT_TOKEN` и `TELEGRAM_CHAT_ID`; почта — `SMTP_HOST`,
-  `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `REQUEST_NOTIFY_EMAIL_TO`. Без них заявки
+  `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `REQUEST_NOTIFY_EMAIL_TO`. Для ОАЭ и Чехии
+  можно задать своих получателей: `REQUEST_NOTIFY_EMAIL_TO_AE`, `REQUEST_NOTIFY_EMAIL_TO_CZ`. Без них заявки
   только сохраняются в CMS. Переменные читаются при запуске: после правки `.env`
   достаточно `cd /opt/seven-hills-site && docker compose up -d app`.
 - **Ограничение попыток входа в приложении — best-effort** в памяти процесса;

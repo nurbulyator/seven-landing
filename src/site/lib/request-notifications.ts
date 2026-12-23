@@ -117,7 +117,9 @@ function telegramChannel(env: Env): Channel | null {
   };
 }
 
-type EmailConfig = { host: string; port: number; secure: boolean; user: string; from: string; to: string[] };
+type Section = "ae" | "cz";
+
+type EmailConfig = { host: string; port: number; secure: boolean; user: string; from: string; to: string[]; sectionTo: Record<Section, string[]> };
 
 /**
  * The SMTP settings, checked. `null` when email is simply not set up; a list of
@@ -142,9 +144,15 @@ function emailConfig(env: Env): EmailConfig | string[] | null {
   // Without REQUEST_NOTIFY_EMAIL_FROM the login is the sender, which only works
   // when the login is an address (it is not for API-key logins).
   if (from && !isEmailAddress(addressOf(from))) problems.push(`отправитель «${from}» — не адрес почты; задайте REQUEST_NOTIFY_EMAIL_FROM`);
-  const recipients = to.split(",").map((item) => item.trim()).filter(Boolean);
-  const badRecipients = recipients.filter((item) => !isEmailAddress(addressOf(item)));
-  if (!recipients.length || badRecipients.length) problems.push(`REQUEST_NOTIFY_EMAIL_TO: неверные адреса ${badRecipients.join(", ") || "(пусто)"}`);
+  const recipients = (name: string) => {
+    const list = trimmed(env[name]).split(",").map((item) => item.trim()).filter(Boolean);
+    const bad = list.filter((item) => !isEmailAddress(addressOf(item)));
+    if (bad.length) problems.push(`${name}: неверные адреса ${bad.join(", ")}`);
+    return list;
+  };
+  const main = recipients("REQUEST_NOTIFY_EMAIL_TO");
+  if (!main.length) problems.push("REQUEST_NOTIFY_EMAIL_TO: неверные адреса (пусто)");
+  const sectionTo = { ae: recipients("REQUEST_NOTIFY_EMAIL_TO_AE"), cz: recipients("REQUEST_NOTIFY_EMAIL_TO_CZ") };
   if (problems.length) return problems;
 
   return {
@@ -154,8 +162,17 @@ function emailConfig(env: Env): EmailConfig | string[] | null {
     secure: rawSecure ? rawSecure === "true" : port === 465,
     user,
     from,
-    to: recipients,
+    to: main,
+    sectionTo,
   };
+}
+
+/** Who gets a request: the country site's own addresses when it has them, the main ones otherwise. */
+export function emailRecipients(source: string, env: Env = process.env): string[] {
+  const config = emailConfig(env);
+  if (!config || Array.isArray(config)) return [];
+  const section = source.match(/^(ae|cz)(?:-|$)/)?.[1] as Section | undefined;
+  return section && config.sectionTo[section].length ? config.sectionTo[section] : config.to;
 }
 
 /** What is wrong with the notification settings, for the server log; empty when nothing is. */
@@ -185,7 +202,7 @@ function emailChannel(env: Env): Channel | null {
         socketTimeout: TIMEOUT_MS,
       });
       const message = emailMessage(request, env);
-      await transport.sendMail({ from: config.from, to: config.to, subject: message.subject, text: message.text, replyTo: message.replyTo });
+      await transport.sendMail({ from: config.from, to: emailRecipients(request.source, env), subject: message.subject, text: message.text, replyTo: message.replyTo });
     },
   };
 }
