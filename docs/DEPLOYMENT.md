@@ -242,7 +242,8 @@ mc mirror local/seven-hills-media ~/backups/seven-hills-media
   загруженных на сервер: `node:22-alpine`, `postgres:17-alpine`,
   `pgsty/silo:RELEASE.2026-12-16T00-00-00Z` с digest из Compose. Новый базовый образ (смена версии
   Node, PostgreSQL или Silo) нужно сначала завезти: `docker save` на машине с
-  доступом → `docker load` на сервере. По той же причине в `Dockerfile` нет
+  доступом → `docker load` на сервере. После `docker load` у образа нет digest
+  реестра, поэтому для Silo задайте в `.env` тег: `STORAGE_IMAGE=pgsty/silo:RELEASE.2026-12-16T00-00-00Z`. По той же причине в `Dockerfile` нет
   строки `# syntax=…`: она скачивала бы frontend сборки с Docker Hub.
 - **HTTPS обязателен.** Cookie сессии CMS помечена `Secure`: по HTTP вход не работает.
 - **Домены — параметры сборки.** Смена `NEXT_PUBLIC_*` в `.env` вступает в силу

@@ -84,7 +84,9 @@ services:
   minio:
     # Retain the Docker service name and volume for MinIO compatibility.
     profiles: ["local-storage"]
-    image: pgsty/silo:RELEASE.2026-12-16T00-00-00Z@sha256:e4c99e238f95c277084ff4ea3d1767cda5cd53739d1405d86f5bb6cfa5022d8f
+    # `docker load` keeps no registry digest. A server without registry access sets
+    # STORAGE_IMAGE to the tag of the image it was given.
+    image: ${STORAGE_IMAGE:-pgsty/silo:RELEASE.2026-12-16T00-00-00Z@sha256:e4c99e238f95c277084ff4ea3d1767cda5cd53739d1405d86f5bb6cfa5022d8f}
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     command:
