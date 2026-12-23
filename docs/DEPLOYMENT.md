@@ -259,7 +259,7 @@ mc mirror local/seven-hills-media ~/backups/seven-hills-media
   поэтому та же база работает и в корне домена. Новая ссылка мимо `next/link`
   без `withBasePath()` на стенде даст 404 — это ловит `tests/base-path.test.mjs`.
   Cookie сессии CMS ставится на путь `/site`, а не на весь общий домен.
-- **На боевом домене** (`NEXT_PUBLIC_SITE_URL=https://sevenhills.kz`) путь пуст и
+- **На боевом домене** (`NEXT_PUBLIC_SITE_URL=https://7hills.kz`) путь пуст и
   ничего не меняется.
 - **Стенд закрыт от поисковиков** заголовком `X-Robots-Tag: noindex` в nginx,
   чтобы не конкурировать с `sevenhills.kz`. Для боевого домена его нужно убрать.

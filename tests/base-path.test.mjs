@@ -21,7 +21,7 @@ async function load(siteUrl, key) {
 
 test("a site at the root of its domain has no base path and keeps every address", async () => {
   const { basePath, siteOrigin, withBasePath } = await load(undefined, "root");
-  assert.equal(siteOrigin, "https://sevenhills.kz");
+  assert.equal(siteOrigin, "https://7hills.kz");
   assert.equal(basePath, "");
   for (const url of ["/", "/api/requests", "/fonts/Commissioner-Regular.woff2"]) assert.equal(withBasePath(url), url);
 });

@@ -18,7 +18,7 @@ function resolveOrigin(): string {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (explicit) return explicit.replace(/\/+$/, "");
 
-  return "https://sevenhills.kz";
+  return "https://7hills.kz";
 }
 
 export const siteOrigin = resolveOrigin();

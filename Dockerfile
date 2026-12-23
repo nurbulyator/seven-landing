@@ -17,7 +17,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # NEXT_PUBLIC_* values are inlined into the client bundle by the compiler, so
 # the public origin has to be known now and not when the container starts.
-ARG NEXT_PUBLIC_SITE_URL=https://sevenhills.kz
+ARG NEXT_PUBLIC_SITE_URL=https://7hills.kz
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 # The UAE and Czech sites' own domains; empty keeps them under /ae and /cz.
 ARG NEXT_PUBLIC_AE_SITE_URL=
@@ -54,7 +54,7 @@ WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 RUN addgroup -g 1001 -S nodejs && adduser -u 1001 -S nextjs -G nodejs
 # Public build parameters used to detect a stale image before deploying.
-ARG NEXT_PUBLIC_SITE_URL=https://sevenhills.kz
+ARG NEXT_PUBLIC_SITE_URL=https://7hills.kz
 ARG NEXT_PUBLIC_AE_SITE_URL=
 ARG NEXT_PUBLIC_CZ_SITE_URL=
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL NEXT_PUBLIC_AE_SITE_URL=$NEXT_PUBLIC_AE_SITE_URL NEXT_PUBLIC_CZ_SITE_URL=$NEXT_PUBLIC_CZ_SITE_URL
