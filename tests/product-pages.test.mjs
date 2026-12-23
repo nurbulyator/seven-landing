@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import test from "node:test";
 
 import { catalogSolutions } from "../src/site/catalog-content.js";
-import { legacyRedirects } from "../src/site/legacy-redirects.ts";
+import { legacyRedirects, legacySectionRedirects } from "../src/site/legacy-redirects.ts";
 import { productPages } from "../src/site/product-pages.ts";
 
 const root = new URL("../", import.meta.url);
@@ -113,4 +113,15 @@ test("old sevenhills.kz addresses lead to the matching new pages", () => {
   const order = legacyRedirects.map((rule) => rule.source);
   assert.ok(order.indexOf("/products/csg/sh300-qct1250") < order.indexOf("/products/:section/:path+"));
   assert.ok(order.indexOf("/services/vds_vps") < order.indexOf("/services/:path*"));
+});
+
+test("addresses of the previous 7hills.ae and 7hills.cz lead to their new pages", async () => {
+  const to = (section, path) => legacySectionRedirects[section].find((rule) => rule.source === path)?.destination;
+  assert.equal(to("ae", "/page/about-us"), "/en/about-us");
+  assert.equal(to("ae", "/page/our-partners"), "/en/our-partners");
+  assert.equal(to("cz", "/products/:slug"), "/en/products/:slug");
+  for (const rule of legacySectionRedirects.ae) {
+    if (rule.destination.endsWith(".pdf")) await access(new URL(`../public${rule.destination}`, import.meta.url));
+    else assert.match(rule.destination, /^\/en(\/|$)/);
+  }
 });

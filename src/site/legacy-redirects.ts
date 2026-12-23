@@ -1,3 +1,5 @@
+import type { CountrySection } from "./site-origin.ts";
+
 /**
  * Адреса старого сайта sevenhills.kz и куда они ведут теперь. Постоянные редиректы
  * сохраняют позиции в поиске и внешние ссылки (в том числе на PDF-каталоги в рассылках).
@@ -32,3 +34,21 @@ export const legacyRedirects: { source: string; destination: string }[] = [
   { source: "/vakansii/:path*", destination: "/careers" },
   { source: "/news_/:path*", destination: "/insights" },
 ];
+
+/**
+ * Адреса прежних сайтов 7hills.ae и 7hills.cz. Действуют только на собственном домене
+ * раздела: на основном такие пути (`/products/<slug>`) — его собственные страницы.
+ * Прежние сайты открывались на английском, поэтому язык — `/en`.
+ */
+export const legacySectionRedirects: Record<CountrySection, { source: string; destination: string }[]> = {
+  ae: [
+    ...["about-us", "products", "platforms", "services", "our-partners"].map((slug) => ({ source: `/page/${slug}`, destination: `/en/${slug}` })),
+    { source: "/page/:path*", destination: "/en" },
+    ...["privacy-policy", "cookie-policy"].flatMap((name) =>
+      ["/docs", "/source/uploads/pdf"].map((folder) => ({ source: `${folder}/${name}.pdf`, destination: `/ae/docs/${name}.pdf` }))),
+  ],
+  cz: [
+    { source: "/products", destination: "/en/products" },
+    { source: "/products/:slug", destination: "/en/products/:slug" },
+  ],
+};
