@@ -13,7 +13,9 @@ export const legacyRedirects: { source: string; destination: string }[] = [
   { source: "/products/csg", destination: "/products/computers-accessories" },
   { source: "/products/enterprise_solutions", destination: "/products/enterprise-sh" },
   { source: "/products/sbes", destination: "/products/smart-batyr" },
-  { source: "/products/buxgalterskii_uchet", destination: "/products/accounting-1c" },
+  { source: "/products/buxgalterskii_uchet", destination: "/products/erp-budget" },
+  // Бухгалтерский учёт — часть «1С:Бюджет», отдельной страницы у него больше нет.
+  { source: "/products/accounting-1c", destination: "/products/erp-budget" },
   { source: "/products/kadrovyi_uchet", destination: "/products/hr-1c" },
   { source: "/products/uchet_osnovnyx_sredstv", destination: "/products/fixed-assets-1c" },
   { source: "/products/erp_byudzhet", destination: "/products/erp-budget" },
