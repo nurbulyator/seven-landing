@@ -71,9 +71,9 @@ export const REGIONS: [number, number][] = [
  */
 const sites = [
   { key: "kz", lat: 51.17, lon: 71.45, href: "/company" },
-  // русская версия сайта страны: /ae/ru под основным доменом или /ru на своём (как aeHref/czHref)
-  { key: "ae", lat: 25.2, lon: 55.27, href: sectionHref("ae", `${sectionPrefix("ae")}/ru`) },
-  { key: "cz", lat: 50.08, lon: 14.43, href: sectionHref("cz", `${sectionPrefix("cz")}/ru`) },
+  // сайт страны на его основном языке: ОАЭ — английский, Чехия — чешский (как корень её домена)
+  { key: "ae", lat: 25.2, lon: 55.27, href: sectionHref("ae", `${sectionPrefix("ae")}/en`) },
+  { key: "cz", lat: 50.08, lon: 14.43, href: sectionHref("cz", `${sectionPrefix("cz")}/cs`) },
 ] as const;
 
 function useSites() {

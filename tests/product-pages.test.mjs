@@ -119,7 +119,7 @@ test("addresses of the previous 7hills.ae and 7hills.cz lead to their new pages"
   const to = (section, path) => legacySectionRedirects[section].find((rule) => rule.source === path)?.destination;
   assert.equal(to("ae", "/page/about-us"), "/en/about-us");
   assert.equal(to("ae", "/page/our-partners"), "/en/our-partners");
-  assert.equal(to("cz", "/products/:slug"), "/en/products/:slug");
+  assert.equal(to("cz", "/products/:slug"), "/cs/products/:slug");
   for (const rule of legacySectionRedirects.ae) {
     if (rule.destination.endsWith(".pdf")) await access(new URL(`../public${rule.destination}`, import.meta.url));
     else assert.match(rule.destination, /^\/en(\/|$)/);

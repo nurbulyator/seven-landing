@@ -10,8 +10,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Цифровые системы для организаций Казахстана: 1С, веб-системы, AI, безопасность, инфраструктура и поставки.",
     start_url: withBasePath("/"),
     display: "browser",
-    background_color: "#080b0c",
-    theme_color: "#080b0c",
+    background_color: "#d7ebed",
+    theme_color: "#d7ebed",
     icons: [{ src: withBasePath("/icon.png"), sizes: "512x512", type: "image/png" }],
   };
 }

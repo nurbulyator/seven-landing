@@ -3,6 +3,7 @@ import { Noto_Sans_Arabic, Onest } from "next/font/google";
 
 import { EnvironmentScript } from "@/site/components/environment-script";
 import { YandexMetrika } from "@/site/components/yandex-metrika";
+import { themeColors, themeScript } from "@/site/lib/theme-script";
 import { indexingAllowed, siteOrigin } from "@/site/site-origin";
 
 import "../globals.css";
@@ -27,25 +28,20 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#d7ebed" },
-    { media: "(prefers-color-scheme: dark)", color: "#050708" },
-  ],
+  themeColor: themeColors,
 };
 
 /**
- * The theme before the first paint: the visitor's choice, otherwise the system's.
- * The key is `THEME_KEY` of `site/components/theme.tsx`, written out here: that
+ * Where the visitor's theme is kept. The key is `THEME_KEY` of `site/components/theme.tsx`, written out here: that
  * module is a client one, and its constants do not reach a server component.
  */
 const THEME_KEY = "seven-hills-theme";
-const themeScript = `(function(){try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.dataset.theme=t}catch(e){}})();`;
 
 export default function IntlLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${onest.variable} ${arabic.variable} antialiased`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeScript(THEME_KEY) }} />
         <EnvironmentScript />
       </head>
       <body>
