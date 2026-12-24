@@ -15,7 +15,7 @@ function ProductCard({ entry, number }: { entry: CatalogEntry & { image: Product
   return (
     <Link
       href={`/products/${entry.slug}`}
-      className="group flex flex-col overflow-hidden rounded-[24px] bg-card shadow-[0_1px_0_var(--line)] transition-[transform,box-shadow] duration-500 hover:-translate-y-1 hover:shadow-[0_1px_0_var(--line),0_30px_60px_-36px_var(--shadow)]"
+      className="group row-span-3 grid grid-cols-1 grid-rows-subgrid gap-0 overflow-hidden rounded-[24px] bg-card shadow-[0_1px_0_var(--line)] transition-[transform,box-shadow] duration-500 hover:-translate-y-1 hover:shadow-[0_1px_0_var(--line),0_30px_60px_-36px_var(--shadow)]"
     >
       <span className="relative block aspect-[4/3] bg-[radial-gradient(120%_100%_at_50%_0%,#ffffff_0%,#eef2f2_70%)] dark:bg-[radial-gradient(120%_100%_at_50%_0%,#f4f7f7_0%,#d9e0e0_75%)]">
         {/* фото вне потока: высокий системный блок не растягивает подложку, она у всех карточек одна */}
@@ -32,10 +32,9 @@ function ProductCard({ entry, number }: { entry: CatalogEntry & { image: Product
           <ArrowIcon />
         </span>
       </span>
-      <span className="flex flex-1 flex-col p-7 sm:p-8">
-        <h3 className="text-[1.55rem] leading-[1.1] font-semibold tracking-[-0.03em]">{entry.title}</h3>
-        <p className="mt-3 leading-snug text-fg/70">{entry.lead}</p>
-      </span>
+      {/* заголовок и описание — свои строки общей сетки: описания в ряду начинаются на одной высоте */}
+      <h3 className="px-7 pt-7 text-[1.55rem] leading-[1.1] font-semibold tracking-[-0.03em] sm:px-8 sm:pt-8">{entry.title}</h3>
+      <p className="px-7 pt-3 pb-7 leading-snug text-fg/70 sm:px-8 sm:pb-8">{entry.lead}</p>
     </Link>
   );
 }
@@ -101,18 +100,18 @@ export function ProductsCatalog({ entries }: { entries: CatalogEntry[] }) {
           </button>
         ))}
       </div>
-      <div className="grid gap-14 lg:gap-20">
+      <div className="grid grid-cols-1 gap-14 lg:gap-20">
         {shown.map((group) => (
           <section key={group.category} aria-label={group.title}>
             <h2 className="mb-6 text-[clamp(1.7rem,3vw,2.6rem)] leading-[1.02] font-semibold tracking-[-0.04em]">{group.title}</h2>
-            <div className="grid gap-4">
+            <div className="grid grid-cols-1 gap-4">
               {group.photos.length > 0 && (
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   {group.photos.map(({ entry, number }) => entry.image && <ProductCard key={entry.slug} entry={{ ...entry, image: entry.image }} number={number} />)}
                 </div>
               )}
               {group.texts.length > 0 && (
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   {group.texts.map(({ entry, number }) => (
                     <SoftwareCard key={entry.slug} entry={entry} number={number} />
                   ))}

@@ -57,10 +57,11 @@ test("the main text of a CMS material is shown, as plain paragraphs", async () =
   assert.doesNotMatch(text, /dangerouslySetInnerHTML/, "an editor's text is never rendered as markup");
   for (const page of ["src/app/(site)/directions/[slug]/page.tsx"]) {
     const source = await read(page);
-    assert.match(source, /body = entry\?\.body \?\? null/, `${page} drops the CMS text`);
+    assert.match(source, /body=\{entry\.body\}/, `${page} drops the CMS text`);
     // A body that holds only a card picture leaves no empty band behind.
-    assert.match(source, /\{entryParagraphs\(body\)\.length > 0 && \(/);
-    assert.match(source, /<EntryText body=\{body\} className=\{proseClass\} \/>/);
+    const view = await read("src/components/site/direction-page.tsx");
+    assert.match(view, /\{entryParagraphs\(body\)\.length > 0 && \(/);
+    assert.match(view, /<EntryText body=\{body\} className=\{proseClass\} \/>/);
   }
 });
 

@@ -51,6 +51,8 @@ const branchLabels: Record<string, string> = {
   helpful: "Что полезно указать",
   // A product or service page of the catalogue (section «Продукты и услуги»).
   cover: "Картинка первого экрана",
+  // A page of a direction.
+  more: "Дополнительный раздел",
   docs: "Документы для скачивания",
   contacts: "Контакты в «Следующем шаге»",
   // The main block of an inner page: its eyebrow, heading and lead.
@@ -146,7 +148,9 @@ const fieldLabels: Record<string, string> = {
   question: "Вопрос",
   questionsTitle: "Заголовок списка вопросов",
   result: "Крупная подпись",
+  resultTitle: "Заголовок блока «Результат»",
   scene: "Название сцены (служебное)",
+  scope: "Пункт «Что входит»",
   secondary: "Вторая ссылка",
   sector: "Категория",
   shortDescription: "Краткое описание",
@@ -196,6 +200,8 @@ const captionLabels: Record<string, string> = {
   switchTheme: "Подпись «Переключить тему»",
   useCases: "Заголовок «Сценарии применения»",
   vendor: "Подпись «Вендор»",
+  officialSite: "Кнопка «Официальный сайт»",
+  partnerPage: "Кнопка «Страница партнёра»",
   title: "Заголовок вкладки браузера",
   description: "Описание для поисковиков",
 };
@@ -208,7 +214,7 @@ const tupleLabels: Record<string, readonly string[]> = {
   pillars: ["Номер", "Заголовок", "Текст"],
   stages: ["Номер", "Заголовок", "Текст"],
   benefits: ["Заголовок", "Текст"],
-  vendors: ["Название", "Описание"],
+  vendors: ["Название (пустое — партнёр скрыт)", "Описание", "Официальный сайт, https://…", "Страница партнёра, https://…"],
   footerTagline: ["Подпись в подвале, строка 1", "Подпись в подвале, строка 2"],
 };
 

@@ -62,6 +62,13 @@ type Block = {
   text: readonly string[];
 };
 
+/**
+ * A partner, on the homepage and on the partners page: the name, a line about
+ * the company, its website and the page that confirms the partnership. The
+ * last two may be empty; a partner with an empty name is left out.
+ */
+export type Vendor = readonly [name: string, text: string, site: string, proof: string];
+
 export type Content = {
   /**
    * Pictures the editor put in place of the shipped ones, by the id the CMS
@@ -92,6 +99,8 @@ export type Content = {
     navigation: string;
     contacts: string;
     vendor: string;
+    officialSite: string;
+    partnerPage: string;
   };
   legal: readonly { label: string; href: string }[];
   hero: {
@@ -126,7 +135,7 @@ export type Content = {
     wordmark: string;
   };
   platforms: { scene: string; eyebrow: string; title: readonly [string, string]; lead: string; takes: readonly Take[] };
-  partners: { scene: string; eyebrow: string; title: readonly [string, string]; names: readonly string[] };
+  partners: { scene: string; eyebrow: string; title: readonly [string, string] };
   cta: { scene: string; eyebrow: string; title: readonly [string, string]; text: string };
   footerTagline: readonly [string, string];
   contact: {
@@ -150,7 +159,7 @@ export type Content = {
     products: { eyebrow: string; title: readonly [string, string]; lead: string; blocks: readonly Block[]; nextStep: Block & { action: string } };
     services: { eyebrow: string; title: readonly [string, string]; lead: string; blocks: readonly Block[] };
     platforms: { eyebrow: string; title: readonly [string, string]; lead: string; blocks: readonly (Block & { action?: string; href?: string })[]; benefitsLabel: string; benefits: readonly (readonly [string, string])[] };
-    partners: { eyebrow: string; title: readonly [string, string]; lead: string; block: Block; vendors: readonly (readonly [string, string])[] };
+    partners: { eyebrow: string; title: readonly [string, string]; lead: string; block: Block; vendors: readonly Vendor[] };
     faq: { eyebrow: string; title: readonly [string, string]; lead: string; questionsTitle: string; items: readonly Faq[]; closing: Block };
     request: { eyebrow: string; title: readonly [string, string]; lead: string; helpfulTitle: string; helpful: readonly string[] };
   };

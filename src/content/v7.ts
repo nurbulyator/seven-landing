@@ -170,7 +170,7 @@ export const contactV7 = {
     copyright: "© 2026 Seven Hills of Kazakhstan",
     navTitle: "Навигация",
     contactsTitle: "Контакты",
-    address: "Астана, проспект Мәнгілік Ел, 20/1",
+    address: "Астана, проспект Мәнгілік Ел, 20/1, 3\u00a0этаж",
     support: "Техническая поддержка",
   },
 } as const;

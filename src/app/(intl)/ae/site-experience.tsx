@@ -6,6 +6,7 @@ import { useState } from "react";
 import { SectionContactPanel, SectionCta, SectionFooter, SectionHeader, SectionHero } from "../../../site/components/section/chrome";
 import { Headline } from "../../../site/components/section/headline";
 import { ArrowIcon, card, container, Eyebrow, headingEm, Photo, Section, textLinkClass } from "../../../site/components/section/ui";
+import { PartnerTiles } from "./components/partner-tiles";
 import { visuals } from "../../../site/site-content";
 import { aeLanguageOptions, aePath, aePlatformPicture, contacts, localeDir, localeTags, offerVisual, takeMedia, type Content, type Locale } from "./content";
 import { withBasePath } from "../../../site/site-origin";
@@ -131,7 +132,7 @@ export function AeSiteExperience({ locale, content }: { locale: Locale; content:
         <div className="grid gap-4 lg:grid-cols-12">
           <div className={`${card} flex flex-col p-7 sm:p-10 lg:col-span-7 lg:row-span-2`}>
             <Eyebrow>{company.eyebrow}</Eyebrow>
-            <h2 className="mt-6 text-[clamp(2.1rem,4.4vw,4.2rem)] leading-[1] font-semibold tracking-[-0.045em] text-balance">
+            <h2 className="mt-6 text-[clamp(1.75rem,8.4vw,2.1rem)] sm:text-[clamp(2.1rem,4.4vw,4.2rem)] leading-[1] font-semibold tracking-[-0.045em] text-balance">
               {company.statement[0]}<br /><span className="text-fg/45">{company.statement[1]}</span><br />{company.statement[2]}
             </h2>
             <p className="mt-auto max-w-[36rem] pt-10 text-[1.08rem] leading-relaxed text-fg/75">{company.note}</p>
@@ -187,11 +188,7 @@ export function AeSiteExperience({ locale, content }: { locale: Locale; content:
             <Eyebrow>{partners.eyebrow}</Eyebrow>
             <h2 className="mt-4 text-[clamp(2.1rem,4vw,3.6rem)] leading-[1] font-semibold tracking-[-0.045em]">{partners.title[0]}<br /><span className="text-fg/45">{partners.title[1]}</span></h2>
           </div>
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:col-span-8 lg:grid-cols-4">
-            {partners.names.map((partner) => (
-              <li key={partner} className={`${card} grid min-h-20 place-items-center px-4 py-5 text-center text-[1.05rem] font-semibold tracking-[-0.02em] text-fg/80`}>{partner}</li>
-            ))}
-          </ul>
+          <PartnerTiles vendors={content.pages.partners.vendors} ui={ui} className="lg:col-span-8" />
         </div>
       </Section>
 

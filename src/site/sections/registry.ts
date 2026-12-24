@@ -4,7 +4,7 @@ import { czHref, getContent as czContent, locales as czLocales, productVisual } 
 import { withCatalogue } from "../../app/(intl)/cz/content/catalogue";
 import { homeContent, homePictureIds } from "../content/home";
 import { productPictureSpots, productsContent } from "../content/products";
-import { visuals } from "../site-content";
+import { solutions, visuals } from "../site-content";
 import { sectionOrigins } from "../site-origin";
 import { readCatalogue } from "./catalogue";
 import { aeCommonBlocks, czCommonBlocks, type PageBlock } from "./page-blocks";
@@ -97,7 +97,7 @@ const czPictures: readonly SectionPicture[] = [
   { id: "about", page: "home", block: "about", label: "Картинка блока", fallback: visuals.engineeringExpertise.src },
 ];
 
-/** The Kazakhstan homepage: one page, every branch of its dictionary. */
+/** The Kazakhstan homepage, every branch of its dictionary, then a page for each direction. */
 const kzPages: readonly SectionPage[] = [
   {
     id: "home",
@@ -105,6 +105,12 @@ const kzPages: readonly SectionPage[] = [
     prefixes: ["header", "hero", "reel", "about", "directions", "trust", "countries", "cta", "contact", "footer"],
     href: () => "/",
   },
+  ...solutions.map(({ slug, label }) => ({
+    id: slug,
+    label: `Направление: ${label}`,
+    prefixes: [`pages.${slug}`],
+    href: () => `/directions/${slug}`,
+  })),
 ];
 
 /** The photographs of the direction cards, in the order of the gallery; see `DirectionsShowcase`. */
@@ -192,8 +198,8 @@ const czPages: readonly SectionPage[] = [
 /**
  * The country sections the CMS can edit.
  *
- * Of the Kazakhstan site the homepage and the product and service pages are
- * here: its other pages are the CMS collections, or copy that was never built
+ * Of the Kazakhstan site the homepage, the direction pages and the product and
+ * service pages are here: its other pages are the CMS collections, or copy that was never built
  * around a dictionary.
  */
 export const sectionRegistry = {
@@ -261,8 +267,12 @@ export const sectionRegistry = {
       card: { eyebrow: "label", title: "title", text: "text" },
       fallbackImage: (index) => offerVisual(index).src,
     } satisfies SectionCollection,
-    /** Everything under this route is regenerated when an editor saves — the route, whichever domain serves it. */
-    revalidate: "/ae",
+    /**
+     * Everything under this route is regenerated when an editor saves — the route,
+     * whichever domain serves it. Written with its route group: a layout is tagged
+     * by its file path, and without the group a save waits for the five-minute rebuild.
+     */
+    revalidate: "/(intl)/ae",
     revalidateType: "layout",
   },
   cz: {
@@ -289,7 +299,7 @@ export const sectionRegistry = {
       card: { eyebrow: "shortTitle", title: "name", text: "shortDescription" },
       fallbackImage: (index) => productVisual(index).src,
     } satisfies SectionCollection,
-    revalidate: "/cz",
+    revalidate: "/(intl)/cz",
     revalidateType: "layout",
   },
 } as const;

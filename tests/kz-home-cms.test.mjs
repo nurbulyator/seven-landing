@@ -14,7 +14,7 @@ test("the homepage copy is a dictionary the CMS can address", () => {
   }
   // Every block of the registry is a branch of the dictionary, and back.
   const blocks = Object.keys(homeContent).filter((key) => key !== "pictures");
-  assert.deepEqual(blocks, ["header", "hero", "reel", "about", "directions", "trust", "countries", "cta", "contact", "footer"]);
+  assert.deepEqual(blocks, ["header", "hero", "reel", "about", "directions", "trust", "countries", "cta", "contact", "footer", "pages"]);
   // An override reaches the text; one that repeats the default is not stored.
   const edited = applyOverrides(homeContent, { "hero.lead": "Новый текст" });
   assert.equal(edited.hero.lead, "Новый текст");
@@ -94,7 +94,7 @@ test("the Kazakhstan CMS edits its homepage with the section editor", async () =
   assert.match(await read("src/app/(classic)/admin/section-editor.css"), /\.section-editor__page \{[^}]*overflow-y: auto/);
   // Beside the blocks, the page renders the unsaved draft, for editors only —
   // the same HomeView as the site, with the landing's own styles.
-  assert.match(admin, /previewSrc="\/admin\/preview"/);
+  assert.match(admin, /previewSrc="\/admin\/preview\?page=\{page\}"/);
   const preview = await read("src/app/(site)/admin/preview/page.tsx");
   assert.match(preview, /if \(!access\.allowed\) notFound\(\);/);
   const frame = await read("src/app/(site)/admin/preview/home-preview.tsx");

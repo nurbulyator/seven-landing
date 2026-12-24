@@ -12,6 +12,7 @@
  * A line break in a heading is written as `\n`; the page prints it as a break
  * and the editor shows such a text in a box, where Enter adds one.
  */
+import { solutions } from "../site-content.ts";
 
 /**
  * Where an editor may put a picture of their own in place of the shipped one,
@@ -24,6 +25,18 @@ export const homePictureIds = {
 } as const;
 
 type Pair = readonly [string, string];
+
+/** The page of one direction, `/directions/<slug>`. */
+export type DirectionPageContent = {
+  title: string;
+  lead: string;
+  /** «Что входит»; an empty point is not shown, so the spare ones wait for the editor. */
+  scope: readonly string[];
+  resultTitle: string;
+  result: string;
+  /** A section of its own under the list; not shown while the text is empty. A blank line starts a paragraph. */
+  more: { title: string; text: string };
+};
 
 export type HomeContent = {
   /**
@@ -44,6 +57,8 @@ export type HomeContent = {
     primary: string;
     secondary: string;
     scroll: string;
+    /** The products that take turns above the globe; one with an empty name is left out. */
+    products: readonly { name: string; text: string }[];
   };
   reel: {
     label: string;
@@ -114,6 +129,16 @@ export type HomeContent = {
     copyright: string;
     top: string;
   };
+  /** By the slug of the direction. */
+  pages: Readonly<Record<string, DirectionPageContent>>;
+};
+
+/** Sections that some of the directions already have. */
+const directionMore: Readonly<Record<string, DirectionPageContent["more"]>> = {
+  security: {
+    title: "Оперативный центр информационной безопасности",
+    text: "ОЦИБ объединяет наблюдение за событиями информационной безопасности, выявление инцидентов и координацию реагирования.\n\nСостав работ и порядок взаимодействия согласуем с учётом вашей задачи.",
+  },
 };
 
 export const homeContent: HomeContent = {
@@ -128,6 +153,15 @@ export const homeContent: HomeContent = {
     primary: "Обсудить задачу",
     secondary: "Что мы делаем",
     scroll: "Листайте",
+    products: [
+      { name: "1С:Бухгалтерия", text: "Бухгалтерский учёт на 1С: единая база всех подразделений и регламентированная отчётность." },
+      { name: "Консолидация", text: "Консолидация финансовой отчётности: сбор и проверка отчётов подведомственных организаций." },
+      { name: "Smart Batyr", text: "Smart Batyr Endpoint Security — антивирус корпоративного уровня для рабочих станций и серверов." },
+      { name: "SmartCommand", text: "Мониторинг компьютеров в локальной сети." },
+      { name: "RFID Control", text: "Контроль вноса и выноса носителей информации." },
+      { name: "SH300", text: "Компьютеры SEVEN HILLS SH300: офисные машины и графические станции QCT и QBT." },
+      { name: "Серверы SH", text: "Серверы и системы хранения данных SEVEN HILLS серии SH." },
+    ],
   },
   reel: {
     label: "Промо-ролик Seven Hills of Kazakhstan",
@@ -253,4 +287,17 @@ export const homeContent: HomeContent = {
     copyright: "© 2026 Seven Hills of Kazakhstan",
     top: "Наверх",
   },
+  pages: Object.fromEntries(
+    solutions.map((entry) => [
+      entry.slug,
+      {
+        title: entry.label,
+        lead: entry.text,
+        scope: [...entry.scope, "", ""],
+        resultTitle: entry.title,
+        result: entry.outcome,
+        more: directionMore[entry.slug] ?? { title: "", text: "" },
+      },
+    ]),
+  ),
 };
