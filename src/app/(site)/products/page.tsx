@@ -8,7 +8,7 @@ import { ProductsCatalog } from "./products-catalog";
 export const metadata = pageMetadata({
   path: "/products",
   title: "Продукты",
-  description: "Продукты Seven Hills: компьютеры и серверы SEVEN HILLS, Smart Batyr, OSIRIS, 1С:Бюджет и другие системы на 1С, SmartCommand, RFID Control и Hex-Rays.",
+  description: "Продукты Seven Hills: компьютеры и серверы SEVEN HILLS, Smart Batyr, OSIRIS, системы на 1С, ERP.Бюджет, SmartCommand, RFID Control и Hex-Rays.",
 });
 
 /**

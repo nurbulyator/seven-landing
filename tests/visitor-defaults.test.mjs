@@ -55,7 +55,7 @@ test("the UAE partners are one list with addresses the CMS can change", () => {
 
 test("the products above the globe are CMS copy", async () => {
   assert.ok(collectLeaves(homeContent).some((leaf) => leaf.path === "hero.products.0.name"));
-  assert.match(homeContent.hero.products[0].name, /^1С/);
+  assert.equal(homeContent.hero.products[0].name, "ERP.Бюджет");
   assert.match(await read("src/components/v8/HeroGlobeV8.tsx"), /hero\.products\.filter/);
 });
 
