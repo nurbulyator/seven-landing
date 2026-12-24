@@ -722,7 +722,9 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
       const logoH = (logoW * LOGO_BOX.h) / LOGO_BOX.w;
       const panel = panelRef.current?.getBoundingClientRect();
       const logoTop = Math.max(cr.height * (wide ? 0.21 : 0.16), panel ? panel.bottom - cr.top + 8 : 0);
-      const kzTop = logoTop + logoH * 0.95;
+      // на невысоком телефоне места хватает только карте; такой же логотип есть в шапке
+      const showLogo = wide || bottom - logoTop >= logoH * 0.95 + 72;
+      const kzTop = logoTop + (showLogo ? logoH * 0.95 : 0);
       const availW = room * (wide ? 0.84 : 0.9);
       const availH = Math.max(60, bottom - kzTop);
 
@@ -746,6 +748,7 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
       svg.style.left = `${cx}px`;
       svg.style.top = `${logoTop}px`;
       svg.style.width = `${logoW}px`;
+      svg.style.visibility = showLogo ? "" : "hidden";
     };
 
     // маска логотипа: круг из Астаны (проявление) и узкое кольцо по фронту (блик)
@@ -1023,6 +1026,7 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
         svg.style.left = "";
         svg.style.top = "";
         svg.style.width = "";
+        svg.style.visibility = "";
       }
       // наклон: жёсткий поворот камеры вокруг северной границы — она остаётся на том же месте экрана
       const tilt = smooth(TILT_A, TILT_B, t);

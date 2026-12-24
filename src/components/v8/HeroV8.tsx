@@ -26,10 +26,11 @@ export function HeroV8() {
     <section id="top" data-hero className="relative pt-[4.25rem]">
       {/* фон первого экрана — во всю ширину, без рамки, от верха окна до полосы «листайте» */}
       <div aria-hidden className="hero-backdrop" />
-      <div data-ribbon="hero" className="relative h-[calc(100svh-5.75rem)] min-h-[34rem] overflow-hidden">
+      <div data-ribbon="hero" className="relative grid min-h-[max(34rem,calc(100svh-5.75rem))] overflow-hidden">
         <HeroGlobeV8 backdrop={<AtmosphereV8 zone="hero" darkOff />} starfield={<StarsV8 zone="hero" />} />
 
-        <div className="pointer-events-none relative z-10 flex h-full flex-col justify-end p-6 text-fg sm:p-10 lg:p-14">
+        {/* на вертикальном экране сверху — место плашки продуктов и карты: на невысоком телефоне блок растёт, а не накладывается */}
+        <div className="pointer-events-none relative z-10 flex flex-col justify-end p-6 text-fg sm:p-10 lg:p-14 portrait:pt-[22rem]">
           <p className="text-[0.95rem] font-medium text-accent-ink dark:text-[#7fe3e8]">{hero.eyebrow}</p>
           <h1 className="mt-3 text-[clamp(2.2rem,7.4vw,7.2rem)] leading-[0.95] font-semibold tracking-[-0.045em]">
             {hero.heading.map((line, i) => (
