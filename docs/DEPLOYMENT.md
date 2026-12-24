@@ -228,13 +228,40 @@ docker compose ps
 docker compose logs -f app
 ```
 
-Бэкапы (поставьте в `cron`):
+### Резервные копии
+
+`scripts/backup.sh` каждую ночь складывает в один файл базу, роли базы, медиа, `.env`, `compose.yaml` и
+файлы сайта из nginx. Файл шифруется (GPG, AES-256). Копия принимается только после того, как
+развернулась во временных контейнерах без сети и совпало число строк и файлов. Остаются 14 последних копий
+и первые копии шести последних месяцев. О сбое приходит письмо на `BACKUP_ALERT_EMAIL_TO`.
+
+Установка, от root из каталога релиза:
+
+```bash
+(umask 077; [ -s /root/.seven-hills-backup.key ] || openssl rand -hex 32 > /root/.seven-hills-backup.key)
+install -m 700 scripts/backup.sh scripts/backup-alert.py /opt/seven-hills-site/
+install -m 644 deploy/systemd/seven-hills-backup* /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now seven-hills-backup.timer
+systemctl start seven-hills-backup.service     # первая копия сразу
+journalctl -u seven-hills-backup -n 20
+```
+
+- **Сохраните ключ** `/root/.seven-hills-backup.key` вне сервера, в менеджере паролей. Без него копии не
+  открыть.
+- Копии лежат в `/var/backups/seven-hills` на том же сервере. От потери диска или сервера они не защищают:
+  переносите файлы `*.tar.gpg` на другую машину. Они зашифрованы, ключ рядом с ними не храните.
+
+Проверка и восстановление, от root:
 
 ```bash
 cd /opt/seven-hills-site
-docker compose exec -T postgres pg_dump -U seven_hills seven_hills | gzip > ~/backups/seven-hills-$(date +%F).sql.gz
-mc mirror local/seven-hills-media ~/backups/seven-hills-media
+bash backup.sh verify /var/backups/seven-hills/<файл>
+CONFIRM=yes bash backup.sh restore /var/backups/seven-hills/<файл>
 ```
+
+`restore` сначала сохраняет текущую базу рядом с копиями (`before-restore-…`), затем останавливает сайт,
+возвращает базу и медиа и запускает его снова. На новом сервере сначала разверните релиз с `.env` из копии:
+в нём ключи, без которых не сработает вход редакторов.
 
 ## 6. Что важно знать
 
