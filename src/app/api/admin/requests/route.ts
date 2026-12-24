@@ -10,7 +10,7 @@ const PAGE_MAX = 200;
 
 /**
  * The inbox, a page at a time, newest or oldest first, optionally narrowed by
- * status and by a search over the name, contact, message and source (or the
+ * status and by a search over the name, contact, message, source and product (or the
  * number). The cursor is the last id of the page before, so a request that
  * arrives meanwhile does not shift the next page. Without parameters it is the
  * latest 100, as it always was.
@@ -33,8 +33,8 @@ export async function GET(request?: Request) {
     // The text is matched literally: % and _ are not wildcards here.
     const pattern = `%${query.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
     const number = /^#?\d{1,9}$/.test(query) ? Number(query.replace("#", "")) : null;
-    search.push(`(name ILIKE ? OR contact ILIKE ? OR message ILIKE ? OR source ILIKE ?${number ? " OR id = ?" : ""})`);
-    searchValues.push(pattern, pattern, pattern, pattern, ...(number ? [number] : []));
+    search.push(`(name ILIKE ? OR contact ILIKE ? OR message ILIKE ? OR source ILIKE ? OR product ILIKE ?${number ? " OR id = ?" : ""})`);
+    searchValues.push(pattern, pattern, pattern, pattern, pattern, ...(number ? [number] : []));
   }
   const where = [...search];
   const values = [...searchValues];
@@ -45,7 +45,7 @@ export async function GET(request?: Request) {
   const db = await cmsDb();
   const [page, totals] = await Promise.all([
     // One more than the page, to know whether another page follows.
-    db.prepare(`SELECT id, name, contact, message, source, status, created_at AS "createdAt" FROM form_requests${clause(where)} ORDER BY id ${oldest ? "ASC" : "DESC"} LIMIT ?`).bind(...values, limit + 1).all<{ id: number }>(),
+    db.prepare(`SELECT id, name, contact, message, source, product, status, created_at AS "createdAt" FROM form_requests${clause(where)} ORDER BY id ${oldest ? "ASC" : "DESC"} LIMIT ?`).bind(...values, limit + 1).all<{ id: number }>(),
     db.prepare(`SELECT status, COUNT(*)::int AS count FROM form_requests${clause(search)} GROUP BY status`).bind(...searchValues).all<{ status: string; count: number }>(),
   ]);
   const requests = page.results.slice(0, limit);

@@ -3,6 +3,7 @@
 import { Globe2, Inbox, PlugZap } from "lucide-react";
 import { AreaChart, BarList } from "./charts";
 import { TrafficCard, type LoadState } from "./dashboard";
+import { sourceLabel } from "../../../site/lib/request-sources";
 import { collectionLabels, formatDay, formatNumber, plural, reportOf, requestStatusLabels, type Analytics, type Overview, type Period } from "./types";
 import { Card, EmptyState, Skeleton } from "./ui";
 
@@ -77,7 +78,7 @@ export function AnalyticsView({ analytics, analyticsState, overview, overviewSta
 
       <div className="cms-grid-2">
         <Card title="Заявки по формам" description="Откуда пришли обращения за период">
-          {loadingOverview ? <Skeleton height={120} radius={10} /> : <BarList label="Заявки по источнику" rows={(trend?.bySource ?? []).map((row) => ({ key: row.source, label: row.source || "сайт", value: row.count }))} empty="Заявок за период не было" />}
+          {loadingOverview ? <Skeleton height={120} radius={10} /> : <BarList label="Заявки по источнику" rows={(trend?.bySource ?? []).map((row) => ({ key: row.source, label: sourceLabel(row.source || "site"), value: row.count }))} empty="Заявок за период не было" />}
         </Card>
         <Card title="Заявки по статусам" description="Все заявки в CMS">
           {loadingOverview ? <Skeleton height={120} radius={10} /> : <BarList label="Заявки по статусу" rows={Object.entries(requestStatusLabels).map(([status, label]) => ({ key: status, label, value: trend?.byStatus[status] ?? 0 })).filter((row) => row.value > 0)} empty="Заявок пока нет" />}

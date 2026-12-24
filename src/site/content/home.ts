@@ -91,6 +91,10 @@ export type HomeContent = {
     contactPlaceholder: string;
     messageLabel: string;
     messagePlaceholder: string;
+    /** Above the fields: what the asterisk means. */
+    requiredNote: string;
+    /** Under the contact field. */
+    contactHint: string;
     /** The sentence, then the words that link to the privacy policy. */
     consent: Pair;
     submit: string;
@@ -227,9 +231,11 @@ export const homeContent: HomeContent = {
     nameLabel: "Как к вам обращаться",
     namePlaceholder: "Имя и компания",
     contactLabel: "Телефон или email",
-    contactPlaceholder: "+7 700 000 00 00",
+    contactPlaceholder: "+7 700 000 00 00 или email",
     messageLabel: "Задача",
     messagePlaceholder: "Контекст, система, сроки, ожидаемый результат...",
+    requiredNote: "Поля со звёздочкой обязательны.",
+    contactHint: "Достаточно одного: телефон с кодом или email, на который вам ответить.",
     consent: ["Отправляя форму, вы соглашаетесь с", "политикой конфиденциальности"],
     submit: "Направить запрос",
     sending: "Отправляем…",

@@ -10,15 +10,18 @@
  * nothing: the request is still in the CMS. Each channel is tried a few times;
  * what still fails is reported to the caller, which records it.
  *
- * Its only static import is the shared address rule, so the formatting and the
+ * Its only static imports are the shared address rule and the names of the forms, so the formatting and the
  * retry rules can be tested on their own; `nodemailer` is loaded only when an
  * email is actually sent.
  */
 
-// With the extension: the tests load this file directly, without a bundler.
+// With the extensions: the tests load this file directly, without a bundler.
+import { sourceLabel } from "./request-sources.ts";
 import { isEmailAddress } from "./site-contacts.ts";
 
-export type NewRequest = { id: number; name: string; contact: string; message: string; source: string };
+export type NewRequest = { id: number; name: string; contact: string; message: string; source: string; product?: string };
+
+export { sourceLabel };
 
 export type Channel = { name: "telegram" | "email"; send: (request: NewRequest) => Promise<void> };
 
@@ -33,22 +36,6 @@ const RETRY_DELAYS_MS = [2_000, 8_000];
 const TIMEOUT_MS = 10_000;
 /** Telegram caps a message at 4096 characters; the header needs the rest. */
 const TELEGRAM_MESSAGE_LIMIT = 3_000;
-
-/** Where a request came from, by the `source` each form sends. */
-const sourceLabels: Record<string, string> = {
-  hero: "Казахстан — форма на сайте",
-  "request-page": "Казахстан — страница «Направить запрос»",
-  ae: "ОАЭ — форма на главной",
-  "ae-request-page": "ОАЭ — страница Send a request",
-  cz: "Чехия — форма на главной",
-  "cz-contact-page": "Чехия — страница контактов",
-  site: "Сайт",
-};
-
-export function sourceLabel(source: string) {
-  // `source` comes from the visitor: «constructor» must not reach Object.prototype.
-  return Object.hasOwn(sourceLabels, source) ? sourceLabels[source] : source;
-}
 
 const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const clip = (value: string, limit: number) => (value.length > limit ? `${value.slice(0, limit - 1)}…` : value);
@@ -69,6 +56,7 @@ export function telegramText(request: NewRequest, env: Env = {}) {
     "",
     `<b>Имя:</b> ${escapeHtml(request.name)}`,
     `<b>Контакт:</b> ${escapeHtml(request.contact)}`,
+    ...(request.product ? [`<b>Продукт:</b> ${escapeHtml(request.product)}`] : []),
     "",
     escapeHtml(clip(request.message, TELEGRAM_MESSAGE_LIMIT)),
     ...(link ? ["", `<a href="${escapeHtml(link)}">Открыть в CMS</a>`] : []),
@@ -82,11 +70,12 @@ const addressOf = (value: string) => value.match(/<([^<>]+)>\s*$/)?.[1]?.trim() 
 export function emailMessage(request: NewRequest, env: Env = {}) {
   const link = cmsLink(env);
   return {
-    subject: `Новая заявка #${request.id} — ${sourceLabel(request.source)}`,
+    subject: `Новая заявка #${request.id} — ${request.product ? `${request.product} — ` : ""}${sourceLabel(request.source)}`,
     text: [
       `Источник: ${sourceLabel(request.source)}`,
       `Имя: ${request.name}`,
       `Контакт: ${request.contact}`,
+      ...(request.product ? [`Продукт: ${request.product}`] : []),
       "",
       request.message,
       ...(link ? ["", `Открыть в CMS: ${link}`] : []),

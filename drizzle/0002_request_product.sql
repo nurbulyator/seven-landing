@@ -1,0 +1,1 @@
+ALTER TABLE "form_requests" ADD COLUMN IF NOT EXISTS "product" text DEFAULT '' NOT NULL;

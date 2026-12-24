@@ -11,7 +11,7 @@ import type { ActivityItem, Period } from "./overview";
  * the editor reads the whole material, body included, when it opens one.
  */
 export type CmsEntry = { id: number; collection: string; slug: string; title: string; summary: string; body?: string; image?: string; status: string; createdAt?: string; updatedAt: string; publishedAt?: string | null };
-export type CmsRequest = { id: number; name: string; contact: string; message: string; source: string; status: string; createdAt: string };
+export type CmsRequest = { id: number; name: string; contact: string; message: string; source: string; product: string; status: string; createdAt: string };
 export type MediaAsset = { id: number; filename: string; contentType: string; sizeBytes: number; altText: string; createdBy?: string; createdAt: string; url: string };
 
 // The overview's shapes are declared once, beside the queries that fill them.

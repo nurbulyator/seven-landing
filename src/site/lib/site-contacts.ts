@@ -47,6 +47,16 @@ export function isPhoneNumber(value: string) {
 }
 
 /**
+ * Whether a visitor's contact can be answered: an email address or a phone
+ * number somewhere in it. Looser than the two rules above on purpose —
+ * «+7 701 000 00 00, доб. 12» is a contact, and a request must not be lost over it.
+ */
+export function hasContact(value: string) {
+  const digits = value.replace(/\D/g, "").length;
+  return /[^\s@]+@[^\s@]+\.[^\s@]{2,}/.test(value) || digits >= 7;
+}
+
+/**
  * A page of this site (`/privacy`, not `//host`) or an https address. It ends
  * up in an `href`, so nothing else — no `javascript:`, no plain http.
  */

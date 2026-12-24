@@ -47,11 +47,14 @@ export function AddressText() {
   return <>{useSiteContacts().address}</>;
 }
 
-/** The privacy policy the CMS points to: a page of the site, or an outside document in a new tab. */
-export function PrivacyLink({ className, children }: { className?: string; children: ReactNode }) {
+/**
+ * The privacy policy the CMS points to: a page of the site, or an outside document in a new tab.
+ * `newTab` — from a form: reading the policy must not take the visitor away from what they typed.
+ */
+export function PrivacyLink({ className, children, newTab = false }: { className?: string; children: ReactNode; newTab?: boolean }) {
   const { privacyUrl } = useSiteContacts();
   if (privacyUrl.startsWith("https://")) {
     return <a className={className} href={privacyUrl} target="_blank" rel="noopener noreferrer">{children}</a>;
   }
-  return <Link className={className} href={privacyUrl}>{children}</Link>;
+  return <Link className={className} href={privacyUrl} {...(newTab ? { target: "_blank", rel: "noopener" } : {})}>{children}</Link>;
 }

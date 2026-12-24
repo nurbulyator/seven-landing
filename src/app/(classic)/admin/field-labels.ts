@@ -106,6 +106,8 @@ const fieldLabels: Record<string, string> = {
   consent: "Согласие на обработку данных",
   contactLabel: "Подпись поля «Контакт»",
   contactPlaceholder: "Подсказка в поле «Контакт»",
+  contactHint: "Пояснение под полем «Контакт»",
+  requiredNote: "Пояснение об обязательных полях",
   copyright: "Копирайт",
   description: "Описание для поисковиков",
   error: "Сообщение об ошибке отправки",
