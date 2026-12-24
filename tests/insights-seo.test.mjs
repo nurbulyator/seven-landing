@@ -18,7 +18,10 @@ test("a CMS publication has a page of its own, and the feed links to it", async 
   const feed = await read("src/app/(site)/insights/page.tsx");
   // Rendered on the server, so the publications are in the HTML.
   assert.doesNotMatch(feed, /^"use client"/);
-  assert.match(feed, /href=\{`\/insights\/\$\{entry\.slug\}`\}/);
+  assert.match(feed, /<InsightsFeed entries=/);
+  assert.match(await read("src/app/(site)/insights/insights-feed.tsx"), /href=\{`\/insights\/\$\{entry\.slug\}`\}/);
+  // Nothing published: the page says so instead of showing cards that open nothing.
+  assert.match(feed, /Публикаций пока нет/);
 
   const article = await read("src/app/(site)/insights/[slug]/page.tsx");
   assert.match(article, /publishedEntry\("insight", slug\)/);
@@ -39,6 +42,13 @@ test("a CMS publication has a page of its own, and the feed links to it", async 
   assert.match(route, /const list = entryListPath\(collection\)/);
   assert.match(route, /new Set\(\[path, encodeURI\(path\)\]\)/);
   assert.match(route, /revalidatePath\("\/sitemap\.xml"\)/);
+});
+
+test("a publication keeps its rubric, and only a rubric we know", async () => {
+  const { insightRubrics, isInsightRubric } = await import("../src/site/insight-rubrics.ts");
+  for (const key of Object.keys(insightRubrics)) assert.ok(isInsightRubric(key));
+  for (const value of ["constructor", "", "news", null, 1]) assert.equal(isInsightRubric(value), false);
+  assert.match(await read("src/app/(classic)/admin/materials.tsx"), /insightRubrics/, "the editor picks the rubric in the CMS");
 });
 
 test("the main text of a CMS material is shown, as plain paragraphs", async () => {

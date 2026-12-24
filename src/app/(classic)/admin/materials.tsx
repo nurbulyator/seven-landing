@@ -3,6 +3,7 @@
 import { ArrowDown, ArrowUp, ArrowUpDown, Briefcase, Compass, ExternalLink, Eye, EyeOff, FileText, Newspaper, Package, Pencil, Plus, Send, Trash2, X, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { parseBody } from "../../../site/cms-body";
+import { insightRubrics, type InsightRubric } from "../../../site/insight-rubrics";
 import { normaliseSlug } from "../../../site/lib/entry-slug";
 import { ImageDrop, Thumb } from "./media";
 import {
@@ -189,15 +190,15 @@ export function MaterialsView({ collection, entries, loading, actions, onCreate,
 
 /* --- the editor ---------------------------------------------------- */
 
-export type EntryDraft = { collection: string; title: string; slug: string; summary: string; content: string; image: string };
+export type EntryDraft = { collection: string; title: string; slug: string; summary: string; content: string; image: string; rubric: InsightRubric | "" };
 export type SaveIntent = "draft" | "published";
 
 const SUMMARY_MAX = 700;
 const TITLE_MAX = 180;
 
 function draftOf(entry: CmsEntry | null, collection: string): EntryDraft {
-  const body = entry?.body ? parseBody(entry.body) : { content: "" };
-  return { collection: entry?.collection ?? collection, title: entry?.title ?? "", slug: entry?.slug ?? "", summary: entry?.summary ?? "", content: body.content, image: body.image ?? "" };
+  const body = parseBody(entry?.body || {});
+  return { collection: entry?.collection ?? collection, title: entry?.title ?? "", slug: entry?.slug ?? "", summary: entry?.summary ?? "", content: body.content, image: body.image ?? "", rubric: body.rubric ?? "" };
 }
 
 /** The text as the site prints it: a blank line starts a paragraph. */
@@ -317,6 +318,17 @@ export function MaterialEditor({ entry, collection, assets, onClose, onSave, onR
               <input id="entry-slug" value={draft.slug} onChange={(event) => set("slug", event.target.value)} placeholder={normaliseSlug(draft.title) || "заполнится из заголовка"} spellCheck={false} />
               <small>На сайте: <code>{address}</code>{published && draft.slug !== initial.slug ? " · старые ссылки перестанут работать" : ""}</small>
             </div>
+
+            {draft.collection === "insight" && (
+              <div className="cms-field">
+                <label htmlFor="entry-rubric">Рубрика</label>
+                <select id="entry-rubric" value={draft.rubric} onChange={(event) => set("rubric", event.target.value as EntryDraft["rubric"])}>
+                  <option value="">Без рубрики</option>
+                  {Object.entries(insightRubrics).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                </select>
+                <small>Видна на карточке. Фильтр на странице «Новости» появляется, когда есть публикации в двух рубриках.</small>
+              </div>
+            )}
 
             {pictureCollections.has(draft.collection) && (
               <div className="cms-field">

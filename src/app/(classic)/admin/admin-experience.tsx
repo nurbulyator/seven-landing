@@ -250,7 +250,11 @@ function Admin({ displayName, initialEntries, initialOverview, homeEditor, produ
       slug: draft.slug,
       title: draft.title,
       summary: draft.summary,
-      body: { content: draft.content, ...(pictureCollections.has(draft.collection) && draft.image ? { image: draft.image } : {}) },
+      body: {
+        content: draft.content,
+        ...(pictureCollections.has(draft.collection) && draft.image ? { image: draft.image } : {}),
+        ...(draft.collection === "insight" && draft.rubric ? { rubric: draft.rubric } : {}),
+      },
       status,
     };
     try {
