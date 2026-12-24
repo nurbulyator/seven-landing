@@ -41,6 +41,8 @@ export const formRequests = pgTable("form_requests", {
   contact: text("contact").notNull(),
   message: text("message").notNull(),
   source: text("source").notNull().default("site"),
+  /** The product or service the request is about, by its name on the site; empty when none was chosen. */
+  product: text("product").notNull().default(""),
   status: text("status").notNull().default("new"),
   createdAt: text("created_at").notNull().default(nowText),
 }, (table) => [

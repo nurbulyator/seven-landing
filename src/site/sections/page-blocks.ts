@@ -31,7 +31,7 @@ export const aeCommonBlocks: readonly PageBlock[] = [
   { id: "header", paths: ["nav", "ui.sendRequest", ...headerCaptions] },
   { id: "footer", paths: ["footerTagline", "ui.navigation", "ui.contacts", "site.address", "site.copyright", "legal"] },
   { id: "contact", paths: ["contact", ...formCaptions] },
-  { id: "captions", paths: ["ui.keyFigures", "ui.readMore", "ui.openPlatform", "ui.vendor", "site.legalName"] },
+  { id: "captions", paths: ["ui.keyFigures", "ui.readMore", "ui.openPlatform", "ui.vendor", "ui.officialSite", "ui.partnerPage", "site.legalName"] },
   { id: "meta", paths: ["meta"] },
 ];
 

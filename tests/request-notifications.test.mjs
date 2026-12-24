@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { configurationProblems, configuredChannels, deliver, emailMessage, emailRecipients, notifyNewRequest, sourceLabel, telegramText } from "../src/site/lib/request-notifications.ts";
+import { hasContact } from "../src/site/lib/site-contacts.ts";
 
 const request = { id: 42, name: "Айгерим <b>", contact: "client@example.kz", message: "Нужна интеграция 1С & CRM", source: "ae" };
 const noWait = async () => {};
@@ -64,6 +65,29 @@ test("a channel is retried, and a lasting failure is reported without personal d
   assert.deepEqual(failures, [{ requestId: 42, channel: "email", attempts: 3, error: "535 auth failed" }]);
   assert.ok(!JSON.stringify(logged).includes("client@example.kz"), "the log must not carry the visitor's contact");
   assert.ok(!JSON.stringify(logged).includes("Айгерим"), "the log must not carry the visitor's name");
+});
+
+test("the chosen product reaches both channels, and its absence leaves no empty line", () => {
+  const withProduct = { ...request, source: "home", product: "Smart Batyr <Endpoint>" };
+  assert.match(telegramText(withProduct), /Smart Batyr &lt;Endpoint&gt;/);
+  assert.match(telegramText(withProduct), /Казахстан — форма на главной/);
+  const env = { SMTP_HOST: "h", REQUEST_NOTIFY_EMAIL_FROM: "a@b.kz", REQUEST_NOTIFY_EMAIL_TO: "c@d.kz" };
+  const mail = emailMessage(withProduct, env);
+  assert.match(mail.subject, /Smart Batyr/);
+  assert.match(mail.text, /Smart Batyr <Endpoint>/);
+  assert.doesNotMatch(telegramText(request), /Продукт/);
+  assert.equal(sourceLabel("home"), "Казахстан — форма на главной");
+});
+
+test("a contact is a phone or an email, whatever is written around it", () => {
+  for (const value of ["+7 700 000 00 00", "8(7172)573573", "name@company.kz", "Айгерим, name@company.kz"]) assert.ok(hasContact(value), value);
+  for (const value of ["", "позвоните мне", "12345", "name@company"]) assert.equal(hasContact(value), false, value);
+});
+
+test("the server names the product itself: the address is the visitor's text", async () => {
+  const route = await readFile(new URL("../src/app/api/requests/route.ts", import.meta.url), "utf8");
+  assert.match(route, /productTitle\(/);
+  assert.match(route, /kzSources\.includes/);
 });
 
 test("the request endpoint notifies after answering, from the stored id", async () => {

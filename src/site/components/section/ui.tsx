@@ -147,14 +147,15 @@ export function CheckList({ items }: { items: readonly ReactNode[] }) {
 }
 
 /** A row of small cards: a label, a title and a paragraph each. */
-export function NoteGrid({ items }: { items: readonly { label: string; title: string; text: string }[] }) {
+export function NoteGrid({ items }: { items: readonly { label: string; title: string; text: string; footer?: ReactNode }[] }) {
   return (
     <div className={`${container} mt-4 grid gap-4 md:grid-cols-3`}>
       {items.map((item) => (
-        <article key={item.title} className={`${card} p-7 sm:p-8`}>
+        <article key={item.title} className={`${card} flex flex-col p-7 sm:p-8`}>
           <p className="text-[0.85rem] font-medium text-accent-ink dark:text-accent">{item.label}</p>
           <h2 className="mt-3 text-[1.45rem] leading-[1.12] font-semibold tracking-[-0.03em]">{item.title}</h2>
           <p className="mt-3 leading-snug text-fg/65">{item.text}</p>
+          {item.footer && <div className="mt-auto pt-6">{item.footer}</div>}
         </article>
       ))}
     </div>

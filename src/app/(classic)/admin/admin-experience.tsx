@@ -250,7 +250,11 @@ function Admin({ displayName, initialEntries, initialOverview, homeEditor, produ
       slug: draft.slug,
       title: draft.title,
       summary: draft.summary,
-      body: { content: draft.content, ...(pictureCollections.has(draft.collection) && draft.image ? { image: draft.image } : {}) },
+      body: {
+        content: draft.content,
+        ...(pictureCollections.has(draft.collection) && draft.image ? { image: draft.image } : {}),
+        ...(draft.collection === "insight" && draft.rubric ? { rubric: draft.rubric } : {}),
+      },
       status,
     };
     try {
@@ -405,7 +409,7 @@ function Admin({ displayName, initialEntries, initialOverview, homeEditor, produ
           />
           <div className="cms-content">
             {!pageEditors.has(active) && renderWorkspace()}
-            {homeOpened && <div className="cms-content__fill" hidden={active !== "home"}><SectionAdminShell embedded section="kz" site={homeEditor.site} pages={homeEditor.pages} locales={homeEditor.locales} previewSrc="/admin/preview" onUnsavedChange={setHomeUnsaved} /></div>}
+            {homeOpened && <div className="cms-content__fill" hidden={active !== "home"}><SectionAdminShell embedded section="kz" site={homeEditor.site} pages={homeEditor.pages} locales={homeEditor.locales} previewSrc="/admin/preview?page={page}" onUnsavedChange={setHomeUnsaved} /></div>}
             {productsOpened && <div className="cms-content__fill" hidden={active !== "products"}><SectionAdminShell embedded section="products" site={productsEditor.site} pages={productsEditor.pages} locales={productsEditor.locales} previewSrc="/admin/preview/products?page={page}" onUnsavedChange={setProductsUnsaved} /></div>}
           </div>
         </div>

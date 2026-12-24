@@ -3,12 +3,12 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
+import { useHomeContent } from "@/components/home/HomeContent";
 import { SEVEN_PATH, WORDMARK_PATHS } from "@/components/Logo";
 import { useTheme } from "@/components/ThemeToggle";
 import { StarField } from "@/components/v3/StarField";
 import { LOGO_BOX, WORDMARK_SHIFT } from "@/components/v7/tourParticles";
 import { REGIONS } from "@/components/v7/WorldV7";
-import { productsV4 } from "@/content/v4";
 import { tourV7 } from "@/content/v7";
 import { createGlobeRibbon } from "@/components/v8/globeRibbon";
 import { clamp01 } from "@/lib/scroll";
@@ -114,7 +114,6 @@ const SINK_SHRINK = 0.35;
 /** Смена продукта в плашке, мс. */
 const PRODUCT_MS = 5000;
 
-const N = productsV4.items.length;
 function toVec(lat: number, lon: number, r = 1) {
   const la = lat * DEG;
   const lo = lon * DEG;
@@ -338,7 +337,12 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
   const ctl = useRef<{ restart: () => void; skip: () => void } | null>(null);
   const dark = useTheme() === "dark";
   const darkRef = useRef(dark);
-  const [product, setProduct] = useState(0);
+  const { hero } = useHomeContent();
+  // редактор убирает продукт, очистив его название в CMS
+  const products = hero.products.filter((p) => p.name.trim());
+  const N = products.length;
+  const [picked, setProduct] = useState(0);
+  const product = N ? picked % N : 0;
   const [ended, setEnded] = useState(false);
   /** Высота области логотипа (масок) — продлена вниз: на старте буквы ниже рамки svg. */
   const boxH = LOGO_BOX.h + SKY_EXT;
@@ -350,6 +354,7 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
   // продукты сменяются сами; ручное листание начинает отсчёт заново. Шкала текущего отрезка
   // заполняется за то же время
   useEffect(() => {
+    if (!N) return;
     const id = window.setTimeout(() => setProduct((p) => (p + 1) % N), PRODUCT_MS);
     const anim = fillRef.current?.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
       duration: PRODUCT_MS,
@@ -360,7 +365,7 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
       window.clearTimeout(id);
       anim?.cancel();
     };
-  }, [product]);
+  }, [product, N]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -717,7 +722,9 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
       const logoH = (logoW * LOGO_BOX.h) / LOGO_BOX.w;
       const panel = panelRef.current?.getBoundingClientRect();
       const logoTop = Math.max(cr.height * (wide ? 0.21 : 0.16), panel ? panel.bottom - cr.top + 8 : 0);
-      const kzTop = logoTop + logoH * 0.95;
+      // на невысоком телефоне места хватает только карте; такой же логотип есть в шапке
+      const showLogo = wide || bottom - logoTop >= logoH * 0.95 + 72;
+      const kzTop = logoTop + (showLogo ? logoH * 0.95 : 0);
       const availW = room * (wide ? 0.84 : 0.9);
       const availH = Math.max(60, bottom - kzTop);
 
@@ -741,6 +748,7 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
       svg.style.left = `${cx}px`;
       svg.style.top = `${logoTop}px`;
       svg.style.width = `${logoW}px`;
+      svg.style.visibility = showLogo ? "" : "hidden";
     };
 
     // маска логотипа: круг из Астаны (проявление) и узкое кольцо по фронту (блик)
@@ -1018,6 +1026,7 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
         svg.style.left = "";
         svg.style.top = "";
         svg.style.width = "";
+        svg.style.visibility = "";
       }
       // наклон: жёсткий поворот камеры вокруг северной границы — она остаётся на том же месте экрана
       const tilt = smooth(TILT_A, TILT_B, t);
@@ -1086,7 +1095,7 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
     };
   }, []);
 
-  const item = productsV4.items[product];
+  const item = products[product];
   const [frame, inner] = SEVEN_PATH.split(/(?=M58\.64)/);
   /** Знак и надпись логотипа без заливки — цвет задаёт <use> (свой у логотипа и у блика). */
   const sign = (
@@ -1175,52 +1184,54 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
       </svg>
 
       {/* продукты: сменяются по таймеру, стрелки и отрезки шкалы — листать */}
-      <div ref={panelRef} className="absolute top-[4.25rem] right-5 z-20 w-[min(21rem,calc(100%-2.5rem))] text-right sm:right-10 lg:top-[5rem] lg:right-14">
-        <p className="text-[0.78rem] font-medium tracking-[0.16em] text-fg/40 tabular-nums">
-          <span className="text-accent-ink dark:text-[#7fe3e8]">{pad(product + 1)}</span> / {pad(N)}
-        </p>
-        <div key={product} className="animate-[tour-card-in_0.6s_ease-out]" aria-live="polite">
-          <h3 className="mt-2 text-[clamp(1.6rem,2.3vw,2.3rem)] leading-[1.05] font-semibold tracking-[-0.03em]">{item.name}</h3>
-          <p className="mt-2 ml-auto min-h-[4.2em] max-w-[19rem] text-[0.95rem] leading-snug text-fg/55">{item.text}</p>
-        </div>
-        <div className="mt-4 flex items-center justify-end gap-2">
-          <button
-            type="button"
-            aria-label={tourV7.prev}
-            onClick={() => setProduct((p) => (p - 1 + N) % N)}
-            className="grid size-6 cursor-pointer place-items-center text-[1.1rem] leading-none text-fg/45 transition-colors hover:text-fg"
-          >
-            ‹
-          </button>
-          <div className="flex w-[9.5rem] gap-1">
-            {productsV4.items.map((p, i) => (
-              <button
-                key={p.name}
-                type="button"
-                aria-label={p.name}
-                aria-current={i === product}
-                onClick={() => setProduct(i)}
-                className="group/seg relative h-4 flex-1 cursor-pointer"
-              >
-                <span className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 overflow-hidden rounded-full bg-fg/15 transition-colors group-hover/seg:bg-fg/35">
-                  {i < product && <span className="absolute inset-0 bg-fg/50" />}
-                  {i === product && (
-                    <span ref={fillRef} className="absolute inset-0 origin-left scale-x-0 bg-accent-ink dark:bg-[#7fe3e8]" />
-                  )}
-                </span>
-              </button>
-            ))}
+      {item && (
+        <div ref={panelRef} className="absolute top-[4.25rem] right-5 z-20 w-[min(21rem,calc(100%-2.5rem))] text-right sm:right-10 lg:top-[5rem] lg:right-14">
+          <p className="text-[0.78rem] font-medium tracking-[0.16em] text-fg/40 tabular-nums">
+            <span className="text-accent-ink dark:text-[#7fe3e8]">{pad(product + 1)}</span> / {pad(N)}
+          </p>
+          <div key={product} className="animate-[tour-card-in_0.6s_ease-out]" aria-live="polite">
+            <h3 className="mt-2 text-[clamp(1.6rem,2.3vw,2.3rem)] leading-[1.05] font-semibold tracking-[-0.03em]">{item.name}</h3>
+            <p className="mt-2 ml-auto min-h-[4.2em] max-w-[19rem] text-[0.95rem] leading-snug text-fg/55">{item.text}</p>
           </div>
-          <button
-            type="button"
-            aria-label={tourV7.next}
-            onClick={() => setProduct((p) => (p + 1) % N)}
-            className="grid size-6 cursor-pointer place-items-center text-[1.1rem] leading-none text-fg/45 transition-colors hover:text-fg"
-          >
-            ›
-          </button>
+          <div className="mt-4 flex items-center justify-end gap-2">
+            <button
+              type="button"
+              aria-label={tourV7.prev}
+              onClick={() => setProduct((p) => (p - 1 + N) % N)}
+              className="grid size-6 cursor-pointer place-items-center text-[1.1rem] leading-none text-fg/45 transition-colors hover:text-fg"
+            >
+              ‹
+            </button>
+            <div className="flex w-[9.5rem] gap-1">
+              {products.map((p, i) => (
+                <button
+                  key={p.name}
+                  type="button"
+                  aria-label={p.name}
+                  aria-current={i === product}
+                  onClick={() => setProduct(i)}
+                  className="group/seg relative h-4 flex-1 cursor-pointer"
+                >
+                  <span className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 overflow-hidden rounded-full bg-fg/15 transition-colors group-hover/seg:bg-fg/35">
+                    {i < product && <span className="absolute inset-0 bg-fg/50" />}
+                    {i === product && (
+                      <span ref={fillRef} className="absolute inset-0 origin-left scale-x-0 bg-accent-ink dark:bg-[#7fe3e8]" />
+                    )}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              aria-label={tourV7.next}
+              onClick={() => setProduct((p) => (p + 1) % N)}
+              className="grid size-6 cursor-pointer place-items-center text-[1.1rem] leading-none text-fg/45 transition-colors hover:text-fg"
+            >
+              ›
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* низ справа: пропустить / собрать заново */}
       <button
@@ -1232,7 +1243,7 @@ export function HeroGlobeV8({ backdrop, starfield }: { backdrop?: ReactNode; sta
       </button>
 
       <ul className="sr-only">
-        {productsV4.items.map((p) => (
+        {products.map((p) => (
           <li key={p.name}>
             {p.name} — {p.text}
           </li>

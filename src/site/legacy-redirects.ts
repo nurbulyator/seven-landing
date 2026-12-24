@@ -38,7 +38,7 @@ export const legacyRedirects: { source: string; destination: string }[] = [
 /**
  * Адреса прежних сайтов 7hills.ae и 7hills.cz. Действуют только на собственном домене
  * раздела: на основном такие пути (`/products/<slug>`) — его собственные страницы.
- * Прежние сайты открывались на английском, поэтому язык — `/en`.
+ * Язык — основной язык раздела: ОАЭ — `/en`, Чехия — `/cs`.
  */
 export const legacySectionRedirects: Record<CountrySection, { source: string; destination: string }[]> = {
   ae: [
@@ -48,7 +48,7 @@ export const legacySectionRedirects: Record<CountrySection, { source: string; de
       ["/docs", "/source/uploads/pdf"].map((folder) => ({ source: `${folder}/${name}.pdf`, destination: `/ae/docs/${name}.pdf` }))),
   ],
   cz: [
-    { source: "/products", destination: "/en/products" },
-    { source: "/products/:slug", destination: "/en/products/:slug" },
+    { source: "/products", destination: "/cs/products" },
+    { source: "/products/:slug", destination: "/cs/products/:slug" },
   ],
 };

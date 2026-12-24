@@ -111,7 +111,8 @@ test("the site reads the product pages from the CMS, and the CMS edits them with
   assert.match(await read("src/app/(site)/products/[slug]/page.tsx"), /await getLiveProduct\(slug\)/);
   assert.match(await read("src/app/(site)/products/page.tsx"), /shippedCatalogEntries\(\)/);
   assert.match(await read("src/app/(site)/products/catalog-entries.ts"), /getLiveProducts\(\)/);
-  assert.match(await read("src/app/(site)/directions/[slug]/page.tsx"), /getLiveProducts\(\)/);
+  assert.match(await read("src/app/(site)/directions/[slug]/page.tsx"), /relatedProducts\(direction\.label\)/);
+  assert.match(await read("src/site/content/related-products.ts"), /getLiveProducts\(\)/);
 
   const registry = await read("src/site/sections/registry.ts");
   assert.match(registry, /products: \{\s*label: "Продукты и услуги"/);

@@ -3,6 +3,7 @@
 import { Archive, ArrowDown, ArrowUp, CheckCircle2, Copy, Inbox, Mail, Phone, PlayCircle, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { isEmailAddress, isPhoneNumber, phoneHref } from "../../../site/lib/site-contacts";
+import { sourceLabel } from "../../../site/lib/request-sources";
 import { api } from "./api";
 import { formatNumber, formatWhen, requestStatusLabels, type CmsRequest } from "./types";
 import { CloseButton, Dialog, EmptyState, SearchField, Segmented, SkeletonRows, StatusBadge, useToast, type BadgeTone } from "./ui";
@@ -46,7 +47,8 @@ function RequestDrawer({ request, onClose, onStatus, busy }: { request: CmsReque
           <p>{request.message}</p>
         </section>
         <dl className="cms-meta-list">
-          <div><dt>Источник</dt><dd>{request.source || "сайт"}</dd></div>
+          {request.product && <div><dt>Продукт</dt><dd>{request.product}</dd></div>}
+          <div><dt>Источник</dt><dd>{sourceLabel(request.source || "site")}</dd></div>
           <div><dt>Получена</dt><dd>{formatWhen(request.createdAt)}</dd></div>
           <div><dt>Статус</dt><dd><RequestStatus status={request.status} /></dd></div>
         </dl>
@@ -155,7 +157,7 @@ export function RequestsView({ onStatus, initialFilter, initialOpen }: {
   return (
     <section className="cms-card cms-card--fill">
       <div className="cms-toolbar">
-        <SearchField value={query} onChange={setQuery} placeholder="Имя, контакт, текст или номер" label="Поиск заявок" />
+        <SearchField value={query} onChange={setQuery} placeholder="Имя, контакт, продукт, текст или номер" label="Поиск заявок" />
         <Segmented label="Статус заявок" options={[option("all", "Все"), option("new", "Новые"), option("in_progress", "В работе"), option("done", "Завершены"), option("archived", "Архив")]} value={filter} onChange={setFilter} />
         <span className="cms-toolbar__spacer" />
         <button type="button" className="btn btn--small" onClick={() => setNewest((value) => !value)} aria-label={newest ? "Сначала новые; показать сначала старые" : "Сначала старые; показать сначала новые"}>
@@ -177,12 +179,12 @@ export function RequestsView({ onStatus, initialFilter, initialOpen }: {
                             <div className="cms-cell-title">
                               <div>
                                 <button type="button" className="cms-row-link" onClick={(event) => { event.stopPropagation(); setOpened(request); }}>{request.name} <span className="cms-muted">#{request.id}</span></button>
-                                <small>{request.message}</small>
+                                <small>{request.product && <b>{request.product} · </b>}{request.message}</small>
                               </div>
                             </div>
                           </td>
                           <td data-label="Контакт" className="cms-cell-muted">{request.contact}</td>
-                          <td data-label="Источник" className="cms-cell-muted">{request.source || "сайт"}</td>
+                          <td data-label="Источник" className="cms-cell-muted">{sourceLabel(request.source || "site")}</td>
                           <td data-label="Статус"><RequestStatus status={request.status} /></td>
                           <td data-label="Получена" className="cms-cell-muted">{formatWhen(request.createdAt)}</td>
                         </tr>

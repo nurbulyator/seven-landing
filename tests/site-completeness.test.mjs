@@ -45,9 +45,10 @@ test("gives the three official services enough structured detail for their pages
 
 test("keeps all three editorial feeds and career content CMS-ready", async () => {
   const [insights, careers] = await Promise.all([
-    source("src/app/(site)/insights/page.tsx"),
+    source("src/site/insight-rubrics.ts"),
     source("src/app/(site)/careers/page.tsx"),
   ]);
+  assert.match(insights, /Новости компании/);
   assert.match(insights, /Изменения версий/);
   assert.match(insights, /Изменения законодательства/);
   // «Карьера» — без списка вакансий, только приглашение связаться

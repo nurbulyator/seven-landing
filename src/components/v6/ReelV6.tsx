@@ -13,6 +13,8 @@ import { withBasePath } from "@/site/site-origin";
 const corridorCaption = "ЦОД, серверные, сети — то, на чём держатся информационные системы.";
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+/** Сколько места остаётся между разведёнными словами и краем окна. */
+const EDGE_PX = 12;
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 
 // телефон в портрете — вертикальная версия промо (карточка там выше ширины)
@@ -155,7 +157,11 @@ export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?
       }
       // слова попадают на экран примерно с середины полёта — сходятся они именно там, на виду
       const meet = clamp01((p - 0.45) / 0.55);
-      const apart = (1 - meet * meet * (3 - 2 * meet)) * window.innerWidth * 0.32;
+      // разводим не дальше края окна: иначе на телефоне «HILLS» выезжало за экран и страница
+      // получала горизонтальную прокрутку
+      const words = rightRef.current;
+      const room = words ? document.documentElement.clientWidth - (r.left + words.offsetLeft + words.offsetWidth) - EDGE_PX : 0;
+      const apart = (1 - meet * meet * (3 - 2 * meet)) * Math.max(0, Math.min(window.innerWidth * 0.32, room));
       if (leftRef.current) leftRef.current.style.transform = `translateX(${-apart}px)`;
       if (rightRef.current) rightRef.current.style.transform = `translateX(${apart}px)`;
       // В обеих темах у промо светлый первый кадр, у коридора ЦОД тёмный.
@@ -203,7 +209,7 @@ export function ReelV6({ seed = false, promo = false }: { seed?: boolean; promo?
     <section
       data-ribbon="reel"
       aria-label={promo ? reelPromo.label : "Видео: центр обработки данных"}
-      className="px-2.5 pb-20 sm:px-4 lg:pb-28"
+      className="overflow-x-clip px-2.5 pb-20 sm:px-4 lg:pb-28"
     >
       <div className={promo ? `relative mx-auto ${h}` : undefined}>
       <div ref={boxRef} data-ribbon="reel-card" className={`relative overflow-hidden rounded-[28px] ${promo ? "h-full w-full" : h}`}>

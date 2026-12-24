@@ -13,3 +13,13 @@ export const moreLinks = [
   { href: "/careers", label: "Карьера" },
   { href: "/support", label: "Поддержка 24/7" },
 ] as const;
+
+/** Страница запроса; со страницы продукта или услуги — с уже выбранным продуктом. */
+export function requestHref(product?: string) {
+  return product ? `/request?product=${encodeURIComponent(product)}` : "/request";
+}
+
+/** То же по адресу текущей страницы: `/products/smart-batyr` → запрос по Smart Batyr. */
+export function requestHrefFrom(pathname: string | null) {
+  return requestHref(pathname?.match(/^\/products\/([a-z0-9-]+)\/?$/)?.[1]);
+}

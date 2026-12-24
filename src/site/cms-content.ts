@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { cmsDb } from "./cms-store";
+import { insightRubrics, isInsightRubric, type InsightRubric } from "./insight-rubrics";
 
 export type PublishedEntry = {
   collection: string;
@@ -62,17 +63,24 @@ export const publishedEntry = cache(async (collection: string, slug: string): Pr
 });
 
 /** What a list or the sitemap needs of an entry: everything but its text. */
-export type PublishedListing = Omit<PublishedEntry, "body">;
+export type PublishedListing = Omit<PublishedEntry, "body"> & { rubric?: InsightRubric };
+
+/**
+ * The rubric out of the stored body without reading its text: a pattern, not a
+ * JSON cast, because an old body may be plain text. Quotes inside a text are
+ * escaped in JSON, so words in an article never match.
+ */
+const RUBRIC = `substring(body from '"rubric":"(${Object.keys(insightRubrics).join("|")})"')`;
 
 /** Published entries without their text, newest first; fails soft like `publishedEntries`. */
 export async function publishedListing(collection: string, limit = 100): Promise<PublishedListing[]> {
   try {
     const db = await cmsDb();
     const { results } = await db
-      .prepare(`SELECT collection, slug, title, summary, published_at AS "publishedAt" FROM content_entries WHERE collection = ? AND status = 'published' ORDER BY published_at DESC LIMIT ?`)
+      .prepare(`SELECT collection, slug, title, summary, published_at AS "publishedAt", ${RUBRIC} AS rubric FROM content_entries WHERE collection = ? AND status = 'published' ORDER BY published_at DESC LIMIT ?`)
       .bind(collection, Math.max(1, Math.min(Math.floor(limit), 5000)))
       .all<PublishedListing>();
-    return results;
+    return results.map(({ rubric, ...entry }) => (isInsightRubric(rubric) ? { ...entry, rubric } : entry));
   } catch (error) {
     console.error(`cms: cannot list ${collection}`, error);
     return [];

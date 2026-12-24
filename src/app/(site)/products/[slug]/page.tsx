@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 
+import { requestHref } from "@/components/site/nav";
 import { ButtonLink, container, ListCard, PageShell, Section, Split, TextCard } from "@/components/site/page-kit";
 import { ProductPageView, productBackLink } from "@/components/site/product-page";
 import { catalogSolutions } from "@/site/catalog-content.js";
@@ -42,7 +43,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const product = await getLiveProduct(slug);
   if (product) {
     return (
-      <ProductPageView page={product} category={detail.category} direction={detail.direction}>
+      <ProductPageView slug={slug} page={product} category={detail.category} direction={detail.direction}>
         <JsonLd data={trail(product.title, slug, back)} />
       </ProductPageView>
     );
@@ -54,7 +55,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       <Section>
         <Split>
           <ListCard eyebrow="Ключевые возможности" items={detail.points} />
-          <TextCard eyebrow="Следующий шаг" title={<>Обсудим контекст <em>и состав решения.</em></>} action={<ButtonLink href="/request">Направить запрос</ButtonLink>}>
+          <TextCard eyebrow="Следующий шаг" title={<>Обсудим контекст <em>и состав решения.</em></>} action={<ButtonLink href={requestHref(slug)}>Направить запрос</ButtonLink>}>
             <p>Подберём состав решения с учётом вашей инфраструктуры и ограничений.</p>
           </TextCard>
         </Split>

@@ -41,7 +41,7 @@ export function organization({ name, url, logo, foundingDate, email, phone, addr
 
 /** The Kazakhstan company, from the contacts the CMS holds. */
 export function kazakhstanOrganization(origin: string, contacts: SiteContacts) {
-  // «Астана, проспект Мәнгілік Ел, 20/1»: the city first, then the street.
+  // «Астана, проспект Мәнгілік Ел, 20/1, 3 этаж»: the city first, then the street.
   const [locality, ...street] = contacts.address.split(",").map((part) => part.trim());
   return organization({
     name: "Seven Hills of Kazakhstan",

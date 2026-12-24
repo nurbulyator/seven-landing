@@ -8,7 +8,7 @@ import { useHomeContent } from "@/components/home/HomeContent";
 import { Logo } from "@/components/Logo";
 import SpecularButton from "@/components/reactbits/SpecularButton";
 import { ThemeToggle, useTheme } from "@/components/ThemeToggle";
-import { menuHrefs, productCategories } from "@/components/site/nav";
+import { menuHrefs, productCategories, requestHrefFrom } from "@/components/site/nav";
 import { scrollToSection } from "@/lib/scroll";
 import { useSiteContacts } from "@/site/components/site-contacts";
 import { catalogSolutions } from "@/site/catalog-content.js";
@@ -82,7 +82,7 @@ export function SiteHeader() {
   const contact = () => {
     setOpen(false);
     if (home) scrollToSection("contact");
-    else router.push("/request");
+    else router.push(requestHrefFrom(pathname));
   };
 
   const links = menuHrefs.map((href, i) => ({ href, label: header.nav[i] }));
@@ -90,13 +90,13 @@ export function SiteHeader() {
 
   return (
     <header data-theme={night ? "dark" : undefined} className="pointer-events-none fixed inset-x-0 top-0 z-50">
-      <div className="flex h-[4.25rem] items-center justify-between gap-4 px-5 sm:px-8">
+      <div className="flex h-[4.25rem] items-center justify-between gap-4 px-5 max-[380px]:gap-2 max-[380px]:px-3 sm:px-8">
         <Link
           href="/"
           aria-label="Seven Hills of Kazakhstan — на главную"
-          className="pointer-events-auto rounded-full bg-(--glass) px-3.5 py-2 text-fg backdrop-blur-xl transition-colors duration-500"
+          className="pointer-events-auto rounded-full bg-(--glass) px-3.5 py-2 text-fg max-[380px]:px-2.5 backdrop-blur-xl transition-colors duration-500"
         >
-          <Logo className="h-6 w-auto sm:h-7" title="Seven Hills of Kazakhstan" />
+          <Logo className="h-6 w-auto max-[380px]:h-5 sm:h-7" title="Seven Hills of Kazakhstan" />
         </Link>
         <div className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-(--glass) p-1 backdrop-blur-xl transition-colors duration-500">
           <nav aria-label="Основное меню" className="hidden items-center lg:flex">
@@ -172,10 +172,10 @@ export function SiteHeader() {
             lineColor={dark ? "#00bbc4" : "#ffffff"}
             baseColor={dark ? "#c9d3d4" : "#3a4446"}
             onClick={contact}
-            className="whitespace-nowrap"
+            className="whitespace-nowrap max-[380px]:px-3.5!"
           >
             {header.cta}
-            <span aria-hidden className="size-1.5 rounded-full bg-accent" />
+            <span aria-hidden className="size-1.5 rounded-full bg-accent max-[380px]:hidden" />
           </SpecularButton>
         </div>
       </div>

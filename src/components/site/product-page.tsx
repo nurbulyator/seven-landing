@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { productCategories } from "@/components/site/nav";
+import { productCategories, requestHref } from "@/components/site/nav";
 import { ButtonLink, ListCard, PageShell, Section, Split, TextCard } from "@/components/site/page-kit";
 import { ContactLines, DocLinks, ProductBlocks, ProductCover, ProductNote } from "@/components/site/product-blocks";
 import type { ProductContent } from "@/site/content/products";
@@ -24,7 +24,7 @@ export function productBackLink(category: string, direction: string) {
  *
  * `data-cms-block` отмечает части страницы, которые открывает редактор, — для предпросмотра.
  */
-export function ProductPageView({ page, category, direction, children }: { page: ProductContent; category: string; direction: string; children?: ReactNode }) {
+export function ProductPageView({ slug, page, category, direction, children }: { slug: string; page: ProductContent; category: string; direction: string; children?: ReactNode }) {
   const docs = page.docs?.length ? page.docs : undefined;
   const back = productBackLink(category, direction);
   return (
@@ -44,7 +44,7 @@ export function ProductPageView({ page, category, direction, children }: { page:
                 </div>
               )}
             </ListCard>
-            <NextStep page={page} />
+            <NextStep slug={slug} page={page} />
           </Split>
         </Section>
       )}
@@ -53,7 +53,7 @@ export function ProductPageView({ page, category, direction, children }: { page:
       {page.cover && (
         <Section className="mt-16 lg:mt-24">
           <Split>
-            <NextStep page={page} />
+            <NextStep slug={slug} page={page} />
             {docs && (
               <ListCard eyebrow="Документы">
                 <div className="mt-6" data-cms-block="docs">
@@ -70,9 +70,9 @@ export function ProductPageView({ page, category, direction, children }: { page:
 }
 
 /** Карточка «Следующий шаг»: запрос, а у продукта со своими контактами — и они. */
-function NextStep({ page }: { page: ProductContent }) {
+function NextStep({ slug, page }: { slug: string; page: ProductContent }) {
   return (
-    <TextCard eyebrow="Следующий шаг" title={<>Обсудим контекст <em>и состав решения.</em></>} action={<ButtonLink href="/request">Направить запрос</ButtonLink>}>
+    <TextCard eyebrow="Следующий шаг" title={<>Обсудим контекст <em>и состав решения.</em></>} action={<ButtonLink href={requestHref(slug)}>Направить запрос</ButtonLink>}>
       <div className="grid gap-4" data-cms-block="contacts">
         <p>{page.contacts?.text || "Подберём состав решения с учётом вашей инфраструктуры и ограничений."}</p>
         {page.contacts && <ContactLines items={page.contacts.channels} />}

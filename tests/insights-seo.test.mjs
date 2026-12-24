@@ -18,7 +18,10 @@ test("a CMS publication has a page of its own, and the feed links to it", async 
   const feed = await read("src/app/(site)/insights/page.tsx");
   // Rendered on the server, so the publications are in the HTML.
   assert.doesNotMatch(feed, /^"use client"/);
-  assert.match(feed, /href=\{`\/insights\/\$\{entry\.slug\}`\}/);
+  assert.match(feed, /<InsightsFeed entries=/);
+  assert.match(await read("src/app/(site)/insights/insights-feed.tsx"), /href=\{`\/insights\/\$\{entry\.slug\}`\}/);
+  // Nothing published: the page says so instead of showing cards that open nothing.
+  assert.match(feed, /Публикаций пока нет/);
 
   const article = await read("src/app/(site)/insights/[slug]/page.tsx");
   assert.match(article, /publishedEntry\("insight", slug\)/);
@@ -41,16 +44,24 @@ test("a CMS publication has a page of its own, and the feed links to it", async 
   assert.match(route, /revalidatePath\("\/sitemap\.xml"\)/);
 });
 
+test("a publication keeps its rubric, and only a rubric we know", async () => {
+  const { insightRubrics, isInsightRubric } = await import("../src/site/insight-rubrics.ts");
+  for (const key of Object.keys(insightRubrics)) assert.ok(isInsightRubric(key));
+  for (const value of ["constructor", "", "news", null, 1]) assert.equal(isInsightRubric(value), false);
+  assert.match(await read("src/app/(classic)/admin/materials.tsx"), /insightRubrics/, "the editor picks the rubric in the CMS");
+});
+
 test("the main text of a CMS material is shown, as plain paragraphs", async () => {
   const text = await read("src/site/components/entry-text.tsx");
   assert.match(text, /split\(\/\\n\\s\*\\n\/\)/, "a blank line separates paragraphs");
   assert.doesNotMatch(text, /dangerouslySetInnerHTML/, "an editor's text is never rendered as markup");
   for (const page of ["src/app/(site)/directions/[slug]/page.tsx"]) {
     const source = await read(page);
-    assert.match(source, /body = entry\?\.body \?\? null/, `${page} drops the CMS text`);
+    assert.match(source, /body=\{entry\.body\}/, `${page} drops the CMS text`);
     // A body that holds only a card picture leaves no empty band behind.
-    assert.match(source, /\{entryParagraphs\(body\)\.length > 0 && \(/);
-    assert.match(source, /<EntryText body=\{body\} className=\{proseClass\} \/>/);
+    const view = await read("src/components/site/direction-page.tsx");
+    assert.match(view, /\{entryParagraphs\(body\)\.length > 0 && \(/);
+    assert.match(view, /<EntryText body=\{body\} className=\{proseClass\} \/>/);
   }
 });
 

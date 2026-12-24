@@ -20,7 +20,7 @@ export function ProductPreview({ slug, category, direction, initial }: { slug: s
   return (
     <>
       <PreviewFocusStyle />
-      <ProductPageView page={page} category={category} direction={direction} />
+      <ProductPageView slug={slug} page={page} category={category} direction={direction} />
     </>
   );
 }

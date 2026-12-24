@@ -36,8 +36,8 @@ export default async function Directions() {
                 href={`/directions/${entry.slug}`}
                 number={entry.id}
                 kicker="Направление"
-                title={entry.label}
-                text={entry.text}
+                title={home.pages[entry.slug].title}
+                text={home.pages[entry.slug].lead}
                 image={<Image src={withBasePath(photo)} alt="" fill sizes={CARD_SIZES} className="object-cover" preload={index === 0} />}
               />
             );

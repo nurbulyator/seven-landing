@@ -22,7 +22,7 @@ export const defaultContacts: SiteContacts = {
   email: "info@7hills.kz",
   phone: "+7 (7172) 573-573",
   supportEmail: "support@7hills.kz",
-  address: "Астана, проспект Мәнгілік Ел, 20/1",
+  address: "Астана, проспект Мәнгілік Ел, 20/1, 3\u00a0этаж",
   privacyUrl: "/privacy",
 };
 
@@ -47,11 +47,26 @@ export function isPhoneNumber(value: string) {
 }
 
 /**
+ * Whether a visitor's contact can be answered: an email address or a phone
+ * number somewhere in it. Looser than the two rules above on purpose —
+ * «+7 701 000 00 00, доб. 12» is a contact, and a request must not be lost over it.
+ */
+export function hasContact(value: string) {
+  const digits = value.replace(/\D/g, "").length;
+  return /[^\s@]+@[^\s@]+\.[^\s@]{2,}/.test(value) || digits >= 7;
+}
+
+/** An https address, safe to put in an `href`. */
+export function isWebAddress(value: string) {
+  return /^https:\/\/[^\s<>"'`\\]+$/.test(value);
+}
+
+/**
  * A page of this site (`/privacy`, not `//host`) or an https address. It ends
  * up in an `href`, so nothing else — no `javascript:`, no plain http.
  */
 export function isPrivacyUrl(value: string) {
-  return /^\/(?!\/)[\w\-./~%#?=&]*$/.test(value) || /^https:\/\/[^\s<>"'`\\]+$/.test(value);
+  return /^\/(?!\/)[\w\-./~%#?=&]*$/.test(value) || isWebAddress(value);
 }
 
 /** `+7 (7172) 573-573` → `tel:+77172573573`: `tel:` must not carry spaces. */

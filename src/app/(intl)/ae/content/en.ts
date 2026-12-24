@@ -8,7 +8,7 @@ import type { Content } from "./types";
 export const en: Content = {
   meta: {
     title: "7Hills Trading — Empowering Businesses through Innovative IT solutions",
-    description: "Seven Hills Trading LLC, Dubai: system integration, security and technical support built on a portfolio of seven vendors.",
+    description: "Seven Hills Trading LLC, Dubai: system integration, security and technical support built on a portfolio of ten vendors.",
   },
   site: {
     legalName: "Seven Hills Trading LLC",
@@ -43,6 +43,8 @@ export const en: Content = {
     navigation: "Navigation",
     contacts: "Contacts",
     vendor: "Vendor",
+    officialSite: "Official website",
+    partnerPage: "Partner status page",
   },
   legal: [
     { label: "Privacy Policy", href: "/ae/docs/privacy-policy.pdf" },
@@ -63,7 +65,7 @@ export const en: Content = {
       { value: "35+", text: ["Successful", "projects"] },
       { value: "25+", text: ["Certified engineers", "and developers"] },
     ],
-    vendors: { value: "7", text: ["Vendors", "in portfolio"] },
+    vendors: { value: "10", text: ["Vendors", "in portfolio"] },
   },
   products: {
     scene: "Products",
@@ -119,7 +121,7 @@ export const en: Content = {
     eyebrow: "03 — About us",
     statement: ["We serve a demanding market", "that is constantly evolving,", "where needs are translated into strategic advantages."],
     yearValue: "7",
-    yearText: "Seven pillars of business doing — and seven vendors in the portfolio, each covered by a certified team.",
+    yearText: "Seven pillars of business doing — and ten vendors in the portfolio, each covered by a certified team.",
     note: "We are proud to say that we have earned a reputation as a reliable IT partner for businesses in various industries. We listen, understand, and adapt to your evolving needs, ensuring that you are always ahead of the technology curve.",
     wordmark: "SEVEN HILLS TRADING LLC",
   },
@@ -138,7 +140,6 @@ export const en: Content = {
     scene: "Our Partners",
     eyebrow: "Our Partners",
     title: ["A partner community", "built for interoperability."],
-    names: ["KASPERSKY", "HUAWEI", "MÜHLBAUER", "OVD KINEGRAM", "DAHUA", "HID", "TOPPAN", "HPE"],
   },
   cta: {
     scene: "Send a request",
@@ -168,7 +169,7 @@ export const en: Content = {
       eyebrow: "About us",
       title: ["We serve a demanding market", "that is constantly evolving."],
       lead: "We serve a demanding market that is constantly evolving, where needs are translated into strategic advantages.",
-      figures: ["1,5 years of experience on the market", "35+ successful projects", "25+ certified engineers and developers", "7 vendors in portfolio"],
+      figures: ["1,5 years of experience on the market", "35+ successful projects", "25+ certified engineers and developers", "10 vendors in portfolio"],
       blocks: [
         {
           listTitle: "In figures",
@@ -182,7 +183,7 @@ export const en: Content = {
         {
           listTitle: "7 pillars of business doing",
           eyebrow: "Why Seven Hills",
-          title: ["Seven pillars.\n", "Seven vendors."],
+          title: ["Seven pillars.\n", "Ten vendors."],
           text: [
             "In our journey we use 7 pillars of business doing. They are the reason the company carries its name, and the reason the portfolio stays deliberately small: each solution should be covered by a professional person, plus one for reservation.",
             "Now we have 25+ professional persons who can implement and support many different solution from our vendors.",
@@ -333,7 +334,7 @@ export const en: Content = {
       lead: "We are part of a partner community designed to provide interoperability between third-party products and services, allowing solutions to achieve higher levels of quality.",
       block: {
         listTitle: "Portfolio",
-        eyebrow: "Why only seven",
+        eyebrow: "Why only ten",
         title: ["Each solution covered\n", "by a professional person."],
         text: [
           "To be a best provider of different solutions from our vendors we should have best professional team. Just look in portfolio of our vendors and you will understood that each solution should be covered by professional person +1 for reservation.",
@@ -341,14 +342,16 @@ export const en: Content = {
         ],
       },
       vendors: [
-        ["HUAWEI", "As a leading global provider of ICT infrastructure and smart devices. Huawei is an active member of and major contributor to open source communities like Rust and standards organizations such as ISO, ITU-T, 3GPP, and IETF."],
-        ["Muhlbauer", "One-stop-shop technology partner for the production and personalization of cards, passports and RFID applications worldwide. More than 100 different highly sophisticated production systems in combination with intelligent software solutions."],
-        ["OVD KINEGRAM", "Global leader in protecting identities. Based in Zug/Switzerland, specializes in the design, production and supply of the KINEGRAM optical security feature to protect government documents and banknotes."],
-        ["Dahua", "Dahua Technology is a world-leading video-centric smart IoT solution and service provider, committed to its mission of enabling a safer society and smarter living."],
-        ["HID", "Empowering Access Everywhere. People use HID technology to open doors, enter countries, access digital networks, verify transactions and track assets — with smart cards, mobile IDs, passports and biometric readers."],
-        ["TOPPAN", "Dedicated to providing secure end-to-end solutions. Toppan Gravity aims at developing the next generation of virtual and physical security documents for the payment and identity industries."],
-        ["HPE", "Hewlett Packard Enterprise is a global leader in information technology, offering a wide range of products and services for managing information, data storage, networking infrastructure, cloud solutions, data analytics, and cybersecurity."],
-        ["Kaspersky", "As a global cybersecurity company, Kaspersky provides advanced security solutions and services to protect individuals, businesses, and critical infrastructure from evolving digital threats."],
+        ["Huawei", "As a leading global provider of ICT infrastructure and smart devices. Huawei is an active member of and major contributor to open source communities like Rust and standards organizations such as ISO, ITU-T, 3GPP, and IETF.", "https://www.huawei.com/", ""],
+        ["Mühlbauer", "One-stop-shop technology partner for the production and personalization of cards, passports and RFID applications worldwide. More than 100 different highly sophisticated production systems in combination with intelligent software solutions.", "https://www.muehlbauer.de/", ""],
+        ["OVD KINEGRAM", "Global leader in protecting identities. Based in Zug/Switzerland, specializes in the design, production and supply of the KINEGRAM optical security feature to protect government documents and banknotes.", "https://www.kinegram.com/", ""],
+        ["Acer", "Maker of computers and displays: laptops, desktops, monitors and projectors for business, education and home.", "https://www.acer.com/", ""],
+        ["Lenovo", "Global technology company: laptops, desktops and workstations, servers and storage systems for organisations of any size.", "https://www.lenovo.com/", ""],
+        ["TOPPAN", "Dedicated to providing secure end-to-end solutions. Toppan Gravity aims at developing the next generation of virtual and physical security documents for the payment and identity industries.", "https://toppansecurity.com/", ""],
+        ["HPE", "Hewlett Packard Enterprise is a global leader in information technology, offering a wide range of products and services for managing information, data storage, networking infrastructure, cloud solutions, data analytics, and cybersecurity.", "https://www.hpe.com/", ""],
+        ["Kaspersky", "As a global cybersecurity company, Kaspersky provides advanced security solutions and services to protect individuals, businesses, and critical infrastructure from evolving digital threats.", "https://www.kaspersky.com/", ""],
+        ["IAI", "IAI industrial systems, the Netherlands: machines that personalise passports and ID cards, from desktop units to high-volume lines.", "https://www.iai.nl/", ""],
+        ["Hytera", "Professional communications: two-way radios and radio networks, push-to-talk over cellular and body-worn cameras for public safety and industry.", "https://www.hytera.com/", ""],
       ],
     },
     faq: {
@@ -365,7 +368,7 @@ export const en: Content = {
           ],
         },
         {
-          question: "Why company portfolio just have 7 vendors?",
+          question: "Why company portfolio just have 10 vendors?",
           answer: [
             "To be a best provider of different solutions from our vendors we should have best professional team. Just look in portfolio of our vendors and you will understood that each solution should be covered by professional person +1 for reservation.",
             "Now we have 25+ professional persons who can implement and support many different solution from our vendors.",

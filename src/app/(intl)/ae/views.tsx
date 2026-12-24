@@ -4,6 +4,7 @@ import { ArrowList, DetailArgument, DetailBlock, DetailList } from "../../../sit
 import { StackedTitle } from "../../../site/components/section/headline";
 import { SectionRequestForm } from "../../../site/components/section/request-form";
 import { ArrowIcon, card, Eyebrow, ListCard, NoteGrid, Split, textLinkClass } from "../../../site/components/section/ui";
+import { listedPartners, PartnerLinks } from "./components/partners";
 import { AeSubpageShell } from "./components/subpage-shell";
 import { aePath, contacts, type Content, type Locale } from "./content";
 import { AeSiteExperience } from "./site-experience";
@@ -72,13 +73,13 @@ export function AePartners({ locale, content }: { locale: Locale; content: Conte
     <Split>
       <ListCard eyebrow={page.block.listTitle}>
         <ul className="mt-6 flex flex-wrap gap-2">
-          {content.partners.names.map((partner) => <li key={partner} className="rounded-full border border-line px-4 py-2 text-[0.98rem] font-medium text-fg/80">{partner}</li>)}
+          {listedPartners(page.vendors).map(({ name }) => <li key={name} className="rounded-full border border-line px-4 py-2 text-[0.98rem] font-medium text-fg/80">{name}</li>)}
         </ul>
       </ListCard>
       <DetailArgument block={page.block} />
     </Split>
 
-    <NoteGrid items={page.vendors.map(([name, text]) => ({ label: content.ui.vendor, title: name, text }))} />
+    <NoteGrid items={listedPartners(page.vendors).map((partner) => ({ label: content.ui.vendor, title: partner.name, text: partner.text, footer: <PartnerLinks partner={partner} ui={content.ui} /> }))} />
   </AeSubpageShell>;
 }
 

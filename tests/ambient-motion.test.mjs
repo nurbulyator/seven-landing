@@ -53,8 +53,18 @@ test("the directions carousel holds while hovered and in a background tab", asyn
   const hook = showcase.match(/function useAutoStep\([\s\S]*?\n\}/)?.[0] ?? "";
   assert.match(hook, /document\.hidden/);
   assert.match(showcase, /onMouseEnter=\{\(\) => window\.matchMedia\("\(hover: hover\)"\)\.matches && setPaused\(true\)\}/);
+  // A button stops it for good; keyboard focus holds it, and arrows turn the pages.
+  assert.match(showcase, /const held = stopped \|\| paused \|\| focused/);
+  assert.match(showcase, /Остановить автопоказ направлений/);
+  assert.match(showcase, /ArrowLeft/);
   // Every direction is a page of its own, reachable without waiting for the carousel.
   assert.match(showcase, /href=\{`\/directions\/\$\{c\.slug\}`\}/);
+});
+
+test("the words of the reel never push the page wider than the window", async () => {
+  const reel = await read("src/components/v6/ReelV6.tsx");
+  assert.match(reel, /EDGE_PX/);
+  assert.match(reel, /overflow-x-clip/);
 });
 
 test("reduced motion switches the landing's motion off, not just down", async () => {

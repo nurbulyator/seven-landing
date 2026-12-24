@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
 
 import { ButtonLink, PageShell, ProseCard, proseClass, Section, Split, TextCard } from "@/components/site/page-kit";
-import { entryImage } from "@/site/cms-body";
+import { parseBody } from "@/site/cms-body";
 import { publishedEntry } from "@/site/cms-content";
 import { EntryText } from "@/site/components/entry-text";
 import { JsonLd } from "@/site/components/json-ld";
+import { insightRubrics } from "@/site/insight-rubrics";
 import { formatPublished, parseCmsTimestamp } from "@/site/lib/cms-dates";
 import { routeSlug } from "@/site/lib/entry-slug";
 import { pageMetadata, SITE_NAME } from "@/site/lib/page-metadata";
@@ -36,10 +37,11 @@ export default async function InsightPage({ params }: Params) {
   if (!entry) notFound();
   const published = entry.publishedAt ? formatPublished(entry.publishedAt) : "";
   const url = `${siteOrigin}${encodeURI(`/insights/${slug}`)}`;
-  const image = entryImage(entry.body);
+  const { image, rubric } = parseBody(entry.body);
+  const kind = rubric ? insightRubrics[rubric] : "Публикация";
 
   return (
-    <PageShell eyebrow={published ? `Публикация · ${published}` : "Публикация"} title={entry.title} lead={entry.summary} back={{ href: "/insights", label: "Все новости" }}>
+    <PageShell eyebrow={published ? `${kind} · ${published}` : kind} title={entry.title} lead={entry.summary} back={{ href: "/insights", label: "Все новости" }}>
       <JsonLd
         data={[
           article({

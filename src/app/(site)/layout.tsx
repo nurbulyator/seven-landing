@@ -6,6 +6,7 @@ import { SiteContactsProvider } from "@/site/components/site-contacts";
 import { YandexMetrika } from "@/site/components/yandex-metrika";
 import { getLiveHomeContent } from "@/site/content/live";
 import { SITE_NAME } from "@/site/lib/page-metadata";
+import { themeColors, themeScript } from "@/site/lib/theme-script";
 import { indexingAllowed, siteOrigin } from "@/site/site-origin";
 import { readSiteContacts } from "@/site/site-settings";
 
@@ -48,21 +49,16 @@ export function generateMetadata(): Metadata {
 }
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#d7ebed" },
-    { media: "(prefers-color-scheme: dark)", color: "#050708" },
-  ],
+  themeColor: themeColors,
 };
 
-/** Ставит тему до первой отрисовки, чтобы не было вспышки светлого фона в тёмной теме. */
-const themeScript = `(function(){try{var t=localStorage.getItem("theme");if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.dataset.theme=t}catch(e){}})();`;
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const [contacts, content] = await Promise.all([readSiteContacts(), getLiveHomeContent()]);
   return (
     <html lang="ru" className={`${onest.variable} antialiased`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeScript("theme") }} />
       </head>
       <body>
         <SiteContactsProvider contacts={contacts}>

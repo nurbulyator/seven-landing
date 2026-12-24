@@ -241,7 +241,9 @@ test("direction pages explain their work rather than just technology tags", asyn
 
 test("products list hardware and software; services live on their directions", async () => {
   const html = (await (await render("/products")).text()).replace(/<script[^>]*>[\s\S]*?<\/script>/g, "");
-  assert.match(html, /<button[^>]*>Оборудование<\/button>/);
+  // A filter button carries the number of its cards; each category is a group with a heading.
+  assert.match(html, /<button[^>]*aria-pressed="false"[^>]*>Оборудование(?:<!-- -->)?\s*<span/);
+  assert.match(html, /<h2[^>]*>Программные продукты<\/h2>/);
   assert.match(html, /href="\/products\/computers-accessories"/);
   assert.doesNotMatch(html, /href="\/products\/vds-vps"/);
   const infra = (await (await render("/directions/infrastructure")).text()).replace(/<script[^>]*>[\s\S]*?<\/script>/g, "");
@@ -252,6 +254,14 @@ test("products list hardware and software; services live on their directions", a
   const vds = (await (await render("/products/vds-vps")).text()).replace(/<script[^>]*>[\s\S]*?<\/script>/g, "");
   assert.match(vds, /href="\/directions\/infrastructure"/);
   assert.doesNotMatch(vds, /href="\/solutions/);
+});
+
+test("a product page leads to the request form with the product chosen", async () => {
+  const product = (await (await render("/products/smart-batyr")).text()).replace(/<script[^>]*>[\s\S]*?<\/script>/g, "");
+  assert.match(product, /href="\/request\?product=smart-batyr"/);
+  const form = (await (await render("/request?product=smart-batyr")).text()).replace(/<script[^>]*>[\s\S]*?<\/script>/g, "");
+  assert.match(form, /<option value="smart-batyr"/, "the visitor can change the product");
+  assert.match(form, /Поля со звёздочкой обязательны/);
 });
 
 test("old sevenhills.kz product addresses redirect permanently to the new product pages", async () => {
