@@ -18,9 +18,12 @@ export function Arrow({ className = "size-4" }: { className?: string }) {
   );
 }
 
-/** Рамка заметная в обеих темах: по ней видно, где поле; ошибка — янтарная рамка. */
+/**
+ * Рамка заметная в обеих темах: по ней видно, где поле; ошибка — янтарная рамка.
+ * Отступ прокрутки: поле с ошибкой и его подпись не прячутся под шапкой.
+ */
 const inputClass =
-  "w-full rounded-xl border border-fg/40 bg-bg px-4 py-3 text-[1.02rem] text-fg outline-none transition-colors placeholder:text-fg/60 focus:border-accent focus:ring-1 focus:ring-accent aria-invalid:border-[#c2410c] dark:aria-invalid:border-[#ff985a]";
+  "w-full scroll-mt-36 rounded-xl border border-fg/40 bg-bg px-4 py-3 text-[1.02rem] text-fg outline-none transition-colors placeholder:text-fg/60 focus:border-accent focus:ring-1 focus:ring-accent aria-invalid:border-[#c2410c] dark:aria-invalid:border-[#ff985a]";
 
 const errorText = "text-[0.92rem] leading-snug font-medium text-[#a83a0a] dark:text-[#ffb27f]";
 

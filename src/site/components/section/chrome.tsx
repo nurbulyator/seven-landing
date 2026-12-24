@@ -347,7 +347,7 @@ export type ContactStrings = {
 export type ContactActions = { close: string; closeForm: string; sending: string; backToSite: string; submit: string };
 
 export const fieldClass =
-  "mt-2 w-full rounded-2xl border border-line bg-bg px-4 py-3 text-[1rem] text-fg outline-none transition-colors placeholder:text-fg/35 focus:border-accent";
+  "scroll-mt-36 mt-2 w-full rounded-2xl border border-line bg-bg px-4 py-3 text-[1rem] text-fg outline-none transition-colors placeholder:text-fg/35 focus:border-accent";
 
 /** The three fields of a request, shared by the dialog and the request page. */
 export function RequestFields({ strings, maxLength }: { strings: ContactStrings; maxLength: number }) {
